@@ -1,0 +1,177 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { usePrices } from "@/hooks/usePrices";
+import { useLocale } from "@/lib/i18n";
+import { cn, formatNumber } from "@/lib/utils";
+
+type MarketKey = "brent" | "gold" | "usdIrr" | "dxy";
+
+const SERIES: Array<{ key: MarketKey; label: string; color: string; unit: string }> = [
+  { key: "brent", label: "Brent", color: "#f59e0b", unit: "$/bbl" },
+  { key: "gold", label: "Gold", color: "#06b6d4", unit: "$/oz" },
+  { key: "usdIrr", label: "USD", color: "#10b981", unit: "تومان" },
+  { key: "dxy", label: "DXY", color: "#0ea5e9", unit: "index" },
+];
+
+interface ChartPoint {
+  date: string;
+  value: number;
+}
+
+export function VolatilityChart() {
+  const { data, isLoading, isError } = usePrices();
+  const { t } = useLocale();
+  const [selected, setSelected] = useState<MarketKey>("brent");
+  const [dark, setDark] = useState(false);
+  const [windowSecs, setWindowSecs] = useState(86400);
+
+  useEffect(() => {
+    const sync = () => setDark(document.documentElement.dataset.theme === "dark");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+
+  const active = SERIES.find((item) => item.key === selected) ?? SERIES[0]!;
+
+  const allPoints = useMemo<ChartPoint[]>(() => {
+    return (data?.series.data ?? [])
+      .map((point) => ({
+        date: point.t,
+        value: Number(point[selected]),
+      }))
+      .filter((point) => Number.isFinite(point.value));
+  }, [data, selected]);
+
+  const points = useMemo<ChartPoint[]>(() => {
+    if (!allPoints.length) return [];
+    const latest = new Date(allPoints[allPoints.length - 1]!.date).getTime();
+    const cutoff = latest - windowSecs * 1000;
+    return allPoints.filter((p) => new Date(p.date).getTime() >= cutoff);
+  }, [allPoints, windowSecs]);
+
+  const value = points.at(-1)?.value ?? 0;
+  const previous = points.at(-2)?.value ?? value;
+  const momentum = value > previous ? "up" : value < previous ? "down" : "flat";
+  const momentumColor = momentum === "up" ? "#10b981" : momentum === "down" ? "#ef4444" : "#94a3b8";
+
+  if (isLoading) {
+    return <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />;
+  }
+
+  if (isError || !data || !points.length) {
+    return (
+      <div className="flex h-[200px] sm:h-[290px] items-center justify-center rounded-xl border border-down/30 bg-down/5 text-sm text-down">
+        {t("chart.noData")}
+      </div>
+    );
+  }
+
+  const WINDOWS = [
+    { label: "1h", secs: 3600 },
+    { label: "6h", secs: 21600 },
+    { label: "12h", secs: 43200 },
+    { label: "1d", secs: 86400 },
+    { label: "5d", secs: 432000 },
+  ] as const;
+
+  const formatTooltipDate = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  };
+
+  return (
+    <div className="panel p-4" dir="ltr">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          {SERIES.map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setSelected(item.key)}
+              className={cn("range-button", selected === item.key && "active")}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {WINDOWS.map((w) => (
+            <button
+              key={w.secs}
+              onClick={() => setWindowSecs(w.secs)}
+              className={cn("range-button text-[10px]", windowSecs === w.secs && "active")}
+            >
+              {w.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 text-right">
+          <span className="font-mono text-sm font-bold text-ink" dir="ltr">
+            {formatNumber(value, 4)}
+          </span>
+          <span className="text-xs text-muted">{active.unit}</span>
+          <span className="mx-1 text-border">•</span>
+          <span className="text-[10px] text-muted">{t("chart.live")}</span>
+          <span className="font-mono text-xs font-semibold" style={{ color: momentumColor }}>
+            {momentum === "up" ? "▲" : momentum === "down" ? "▼" : "—"}
+          </span>
+        </div>
+      </div>
+
+      <div className="h-[200px] sm:h-[290px] w-full">
+        <ResponsiveContainer>
+          <AreaChart data={points} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="volatility-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={active.color} stopOpacity={0.3} />
+                <stop offset="100%" stopColor={active.color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={dark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"} />
+            <XAxis
+              dataKey="date"
+              tickLine={false}
+              axisLine={false}
+              tickSize={0}
+              tick={{ fontSize: 10, fill: dark ? "#5a6e88" : "#94a3b8" }}
+              tickFormatter={(is) => formatTooltipDate(is as string)}
+              interval="preserveEnd"
+              minTickGap={10}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 10, fill: dark ? "#5a6e88" : "#94a3b8" }}
+              tickFormatter={(v) => formatNumber(v as number, 2)}
+              domain={["dataMin - (dataMax-dataMin)*0.1", "dataMax + (dataMax-dataMin)*0.1"]}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: dark ? "#141c2e" : "#ffffff",
+                border: `1px solid ${dark ? "#1e2d44" : "#e2e8f0"}`,
+                borderRadius: "8px",
+                fontSize: "10px",
+                padding: "6px 8px",
+              }}
+              itemStyle={{ color: dark ? "#e8edf5" : "#0f172a", padding: 0 }}
+              labelStyle={{ color: dark ? "#5a6e88" : "#64748b", fontSize: "10px" }}
+                                                                      formatter={(v) => [formatNumber(v as number, 4), active.label]}
+              labelFormatter={(iso) => formatTooltipDate(iso as string)}
+            />
+            <Area
+              dataKey="value"
+              fill="url(#volatility-gradient)"
+              stroke={active.color}
+              strokeWidth={2}
+              dot={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}

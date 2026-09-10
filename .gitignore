@@ -1,0 +1,46 @@
+# ─── Dependencies ───
+node_modules/
+
+# ─── Next.js ───
+.next/
+out/
+
+# ─── Secrets ───
+.env
+.env.*
+!.env.example
+
+# ─── Build artifacts ───
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# ─── Debug / test tools ───
+test-render.mjs
+
+# ─── Personal notes ───
+note/
+
+# ─── OS ───
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── IDE ───
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── Logs ───
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Test coverage ───
+coverage/
+
+# ─── Vercel ───
+.vercel/
+
