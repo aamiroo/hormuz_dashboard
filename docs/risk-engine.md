@@ -1,12 +1,12 @@
-# ⚠️ Risk Engine — موتور ریسک
+# موتور ریسک — Risk Engine
 
 ---
 
 <div dir="rtl">
 
-## فارسی
+## فارسی — مفهوم کلی
 
-### مفهوم کلی
+
 
 موتور ریسک هرمز یک **شاخص ترکیبی از 0 تا 100** تولید می‌کند که وضعیت کلی ریسک ژئوپلیتیک و عملیاتی تنگه هرمز را نشان می‌دهد. این شاخص از 5 عامل مستقل وزن‌دار تشکیل شده و در هر به‌روزرسانی داده مجدداً محاسبه می‌شود.
 
@@ -68,9 +68,7 @@
 
 <div dir="ltr">
 
-## English
-
-### Overview
+## English — Risk Engine Overview
 
 The Hormuz risk engine produces a **composite score from 0 to 100** representing the overall geopolitical and operational risk of the Strait of Hormuz. It consists of 5 independent weighted factors, recalculated on every data update.
 

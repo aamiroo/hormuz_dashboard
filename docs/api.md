@@ -1,10 +1,10 @@
-# 📡 API & WebSocket Reference — مرجع API و WebSocket
+# مرجع API و WebSocket — API Reference
 
 ---
 
 <div dir="rtl">
 
-## فارسی
+## فارسی — REST API
 
 ### REST API
 
@@ -117,9 +117,7 @@
 
 <div dir="ltr">
 
-## English
-
-### REST API
+## English — REST API
 
 #### `GET /api/health`
 

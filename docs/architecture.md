@@ -1,12 +1,10 @@
-# 🏗️ Architecture — معماری سیستم
+# معماری سیستم — Architecture
 
 ---
 
 <div dir="rtl">
 
-## فارسی
-
-### نمای کلی معماری
+## نمای کلی
 
 سامانه هرمز از دو بخش اصلی تشکیل شده است:
 
@@ -35,18 +33,32 @@
 |------|-------|
 | `server.mts` | سرور HTTP سفارشی + WebSocket + حلقه‌های دریافت داده |
 | `lib/live-store.ts` | فروشگاه حافظه‌ای (singleton روی `globalThis`) + broadcast |
-| `lib/live-providers.ts` | تمام دریافت‌کننده‌های داده: Yahoo Finance, GDELT, RSS, AISStream |
-| `lib/risk-engine.ts` | تابع خالص: KPI + شناور + اخبار → امتیاز ریسک 0-100 |
+| `lib/live-providers.ts` | دریافت‌کننده‌های داده: Yahoo Finance, GDELT, RSS, AISStream |
+| `lib/risk-engine.ts` | تابع خالص: KPI + شناور + اخبار → امتیاز ریسک 0–100 |
 | `lib/types.ts` | تمام تایپ‌های TypeScript مشترک |
+| `lib/i18n.tsx` | سیستم بومی‌سازی فارسی/انگلیسی |
 
 ### فایل‌های اصلی کلاینت
 
 | فایل | وظیفه |
 |------|-------|
 | `components/providers/DashboardLiveProvider.tsx` | اتصال WebSocket مرورگر با exponential backoff |
-| `components/map/HormuzMap.tsx` | نقشه MapLibre با کلاستر شناورها و فیلترها |
-| `hooks/useVessels.ts` | هوک React برای دریافت داده شناورها |
-| `app/page.tsx` | صفحه اصلی داشبورد: هدر، KPI، نقشه، ریسک، اخبار |
+| `components/map/HormuzMap.tsx` | نقشه MapLibre با کلاستر شناورها، فیلترها و رویدادها |
+| `components/kpi/KpiGrid.tsx` | گرید شاخص‌های بازار |
+| `components/knowledge/KnowledgeSection.tsx` | دروازه خلیج فارس (بخش دانش تعاملی) |
+| `components/market/MarketInsightDrawer.tsx` | دریور تحلیل بازار با نمودار و هشدار قیمت |
+| `components/risk/RiskCard.tsx` | کارت شاخص ریسک |
+| `components/risk/ScenarioCard.tsx` | سناریوسازی what-if |
+| `components/news/NewsFeed.tsx` | فید اخبار با فیلتر زبان و دسته‌بندی |
+| `app/page.tsx` | صفحه اصلی داشبورد |
+
+### تصمیمات کلیدی طراحی
+
+1. **WebSocket سفارشی** — بدون کتابخانه خارجی
+2. **فروشگاه `globalThis`** — مقاوم در برابر hot reload
+3. **RTL-first** — تمام متن‌های UI به فارسی
+4. **کلیدهای API سمت سرور** — مرورگر هرگز مستقیماً به AISStream وصل نمی‌شود
+5. **تست‌های واحد** — ۵ فایل تست در `lib/__tests__/`
 
 </div>
 
@@ -54,9 +66,7 @@
 
 <div dir="ltr">
 
-## English
-
-### Overview
+## Overview
 
 The Hormuz system has two main components:
 
@@ -86,23 +96,30 @@ Browser:
 | `server.mts` | Custom HTTP server + WebSocket + data ingestion loops |
 | `lib/live-store.ts` | In-memory global store (`globalThis`) + broadcast |
 | `lib/live-providers.ts` | All data fetchers: Yahoo Finance, GDELT, RSS, AISStream |
-| `lib/risk-engine.ts` | Pure function: KPI + vessels + news → risk score 0-100 |
+| `lib/risk-engine.ts` | Pure function: KPI + vessels + news → risk score 0–100 |
 | `lib/types.ts` | All shared TypeScript types |
+| `lib/i18n.tsx` | Bilingual i18n system |
 
 ### Key Client Files
 
 | File | Purpose |
 |------|---------|
 | `components/providers/DashboardLiveProvider.tsx` | Browser WebSocket with exponential backoff |
-| `components/map/HormuzMap.tsx` | MapLibre map with vessel clustering and filters |
-| `hooks/useVessels.ts` | React hook for vessel data |
+| `components/map/HormuzMap.tsx` | MapLibre map with vessel clustering, filters, events |
+| `components/kpi/KpiGrid.tsx` | Market KPI grid |
+| `components/knowledge/KnowledgeSection.tsx` | Gateway to the Persian Gulf (interactive knowledge) |
+| `components/market/MarketInsightDrawer.tsx` | Market insight drawer with chart + price alert |
+| `components/risk/RiskCard.tsx` | Risk score card |
+| `components/risk/ScenarioCard.tsx` | What-if scenario simulation |
+| `components/news/NewsFeed.tsx` | News feed with language and category filters |
 | `app/page.tsx` | Main dashboard page |
 
 ### Key Design Decisions
 
-1. **Custom WebSocket** — no external library; hand-rolled framing, masking, ping/pong
+1. **Custom WebSocket** — no external library
 2. **`globalThis` store** — survives Next.js hot reload in dev mode
-3. **RTL-first** — `<html lang="fa" dir="rtl">`, all UI text in Farsi
+3. **RTL-first** — all UI text in Farsi
 4. **Server-side API keys** — browser never connects directly to AISStream
+5. **Unit tests** — 5 test files in `lib/__tests__/`
 
 </div>

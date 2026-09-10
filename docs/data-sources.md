@@ -1,10 +1,10 @@
-# 📡 Data Sources — منابع داده
+# منابع داده — Data Sources
 
 ---
 
 <div dir="rtl">
 
-## فارسی
+## فارسی — منابع داده
 
 ### نمای کلی
 
@@ -103,7 +103,7 @@ GDELT اخبار ژئوپلیتیک را از سراسر جهان جمع‌آو�
 
 <div dir="ltr">
 
-## English
+## English — Data Sources
 
 ### Overview
 

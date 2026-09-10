@@ -1,10 +1,10 @@
-# 🚀 Deployment Guide — راهنمای استقرار
+# راهنمای استقرار — Deployment Guide
 
 ---
 
 <div dir="rtl">
 
-## فارسی
+## فارسی — راهنمای نصب و پیکربندی
 
 ### پیش‌نیازها
 
@@ -99,7 +99,7 @@ curl http://127.0.0.1:3000/api/health   # health check
 
 <div dir="ltr">
 
-## English
+## English — Installation & Configuration
 
 ### Prerequisites
 

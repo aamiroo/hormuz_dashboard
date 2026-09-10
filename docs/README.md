@@ -1,82 +1,163 @@
-# 🌊 HORMUZ COMMAND — داشبورد پایش تنگه هرمز
+<div align="center">
 
----
-
-<div dir="rtl">
-
-## فارسی
-
-**Hormuz Dashboard** یک داشبورد عملیاتی بلادرنگ (real-time) است که وضعیت تنگه هرمز — حیاتی‌ترین گلوگاه نفتی جهان — را در یک نگاه نمایش می‌دهد. این سامانه داده‌های خام از بازارهای مالی، AIS کشتیرانی، RSS اخبار فارسی و انگلیسی، و موتور ریسک را ترکیب کرده و از طریق WebSocket به صورت لحظه‌ای به مرورگر ارسال می‌کند.
-
-### ویژگی‌های کلیدی
-
-| بخش | توضیح |
-|-----|-------|
-| **نقشه تعاملی** | نمایش لحظه‌ای موقعیت شناورها روی نقشه MapLibre با کلاستر خودکار و فیلتر نوع کشتی |
-| **شاخص‌های بازار** | قیمت نفت برنت، طلا، دلار آمریکا، شاخص DXY — با sparkline و تغییرات درصدی |
-| **ترافیک AIS** | دریافت داده‌های AIS از AISStream با بازخودکار اتصال |
-| **اخبار زنده** | فید ترکیبی فارسی (ایرنا، مهر، ایسنا) و انگلیسی از Google News و GDELT |
-| **موتور ریسک** | محاسبه شاخص ریسک ترکیبی (0-100) از 5 عامل وزن‌دار |
-| **سناریوسازی** | شبیه‌سازی تأثیر شوک نفت و کشتیرانی بر شاخص ریسک |
-| **تم تاریک/روشن** | پشتیبانی کامل از حالت تاریک با انتخاب خودکار |
-| **خروجی تصویر** | دانلود تصویر نقشه یا کل داشبورد به‌صورت PNG |
-
-### فایل‌های داکیومنت
-
-| فایل | عنوان |
-|------|-------|
-| [docs/architecture.md](architecture.md) | معماری سیستم |
-| [docs/features.md](features.md) | توضیح کامل ویژگی‌ها |
-| [docs/api.md](api.md) | مرجع API و WebSocket |
-| [docs/risk-engine.md](risk-engine.md) | موتور ریسک |
-| [docs/deployment.md](deployment.md) | راهنمای استقرار و پیکربندی |
-| [docs/data-sources.md](data-sources.md) | منابع داده |
+# HORMUZ COMMAND — مستندات فنی
+### Strait of Hormuz Real-Time Dashboard
 
 </div>
 
 ---
 
+## راهنمای مستندات — Documentation Guide
+
+<div dir="rtl">
+
+این پوشه شامل مستندات فنی کامل پروژه هرمز است. هر فایل بخش خاصی از سامانه را پوشش می‌دهد.
+
+</div>
+
 <div dir="ltr">
 
-## English
+This directory contains the complete technical documentation for the Hormuz project. Each file covers a specific aspect of the system.
 
-**Hormuz Dashboard** is a real-time operational dashboard that displays the status of the Strait of Hormuz — the world's most critical oil chokepoint — at a glance. The system combines raw data from financial markets, AIS shipping, Persian/English RSS news, and a risk engine, delivering everything to the browser live via WebSocket.
+</div>
 
-### Key Features
+---
 
-| Section | Description |
-|---------|-------------|
-| **Interactive Map** | Real-time vessel positions on MapLibre with auto-clustering and vessel-type filters |
-| **Market KPIs** | Brent crude, gold, US Dollar, DXY index — with sparklines and percentage changes |
-| **AIS Traffic** | Live vessel data from AISStream with automatic reconnection |
-| **Live News** | Combined Persian (IRNA, ISNA, Mehr) and English feeds from Google News and GDELT |
-| **Risk Engine** | Composite risk score (0–100) from 5 weighted factors |
-| **Scenario Lab** | What-if simulation of oil shock and shipping disruption on risk score |
-| **Dark/Light Theme** | Full dark mode support with automatic system detection |
-| **Image Export** | Download map or full dashboard as PNG |
+## فهرست مستندات — Index
 
-### Documentation Files
+| فایل | عنوان | توضیح کوتاه |
+|------|-------|-------------|
+| [architecture.md](architecture.md) | معماری سیستم | نمای کلی معماری، جریان داده، فایل‌های کلیدی و تصمیمات طراحی |
+| [features.md](features.md) | راهنمای ویژگی‌ها | جزئیات کامل تمام بخش‌های داشبورد |
+| [api.md](api.md) | مرجع API و WebSocket | مستندات REST API و پروتکل WebSocket |
+| [risk-engine.md](risk-engine.md) | موتور ریسک | عوامل پنج‌گانه، فرمول‌ها و سطوح ریسک |
+| [deployment.md](deployment.md) | راهنمای استقرار | نصب، پیکربندی و اجرای سرور |
+| [data-sources.md](data-sources.md) | منابع داده | منابع داده زنده، فیدهای RSS و دسته‌بندی اخبار |
 
-| File | Title |
-|------|-------|
-| [docs/architecture.md](architecture.md) | System Architecture |
-| [docs/features.md](features.md) | Detailed Feature Guide |
-| [docs/api.md](api.md) | API & WebSocket Reference |
-| [docs/risk-engine.md](risk-engine.md) | Risk Engine Deep Dive |
-| [docs/deployment.md](deployment.md) | Deployment & Configuration Guide |
-| [docs/data-sources.md](data-sources.md) | Data Sources & Providers |
+---
 
-### Tech Stack
+## فناوری‌ها — Tech Stack
 
-| Technology | Version | Purpose |
-|-----------|---------|---------|
-| Next.js | 16 | Framework (App Router) |
-| React | 19 | UI Components |
-| TypeScript | 5 | Type Safety |
-| Tailwind CSS | 4 | Styling |
-| MapLibre GL | 6 | Mapping |
-| Recharts | 3 | Charts |
-| WebSocket | — | Real-time data push |
-| Node.js | 22+ | Server runtime |
+| فناوری | نسخه | کاربرد |
+|--------|------|--------|
+| Next.js | 16 | فریم‌ورک (App Router + Custom Server) |
+| React | 19 | کامپوننت‌های UI |
+| TypeScript | 5 | ایمنی نوع |
+| Tailwind CSS | 4 | استایل‌دهی |
+| MapLibre GL | 6 | نقشه تعاملی |
+| Recharts | 3 | نمودارها |
+| Liveline | — | نمودار لحظه‌ای ریسک |
+| Zod | 3 | اعتبارسنجی داده |
+| Node.js | 22+ | رانتایم سرور |
+| WebSocket | بومی | ارسال لحظه‌ای داده |
+| Node.js | 22+ | رانتایم سرور |
+| WebSocket | بومی | ارسال لحظه‌ای داده |
+
+---
+
+## ساختار پروژه — Project Structure
+
+```
+hd/
+├── app/
+│   ├── page.tsx              # صفحه اصلی داشبورد
+│   ├── globals.css           # استایل‌های سراسری
+│   └── layout.tsx            # لایوت اصلی (rtl, Vazirmatn)
+├── components/
+│   ├── knowledge/            # دروازه خلیج فارس (بلاگ)
+│   │   └── KnowledgeSection.tsx
+│   ├── kpi/                  # شاخص‌های بازار
+│   │   └── KpiGrid.tsx
+│   ├── market/               # تحلیل بازار
+│   │   └── MarketInsightDrawer.tsx
+│   ├── map/                  # نقشه تعاملی
+│   │   └── HormuzMap.tsx
+│   ├── media/                # گالری تصاویر
+│   │   └── MediaGallery.tsx
+│   ├── news/                 # فید اخبار
+│   │   └── NewsFeed.tsx
+│   ├── risk/                 # شاخص ریسک و سناریو
+│   │   ├── RiskCard.tsx
+│   │   └── ScenarioCard.tsx
+│   └── providers/            # ارائه‌دهنده‌ها
+│       └── DashboardLiveProvider.tsx
+├── lib/
+│   ├── __tests__/            # تست‌های واحد
+│   │   ├── integration-flow.test.ts
+│   │   ├── risk-engine.test.ts
+│   │   ├── data-validation.test.ts
+│   │   ├── content-manager.test.ts
+│   │   └── news-classifier.test.ts
+│   ├── live-store.ts         # فروشگاه حافظه‌ای
+│   ├── live-providers.ts     # دریافت‌کننده‌های داده
+│   ├── risk-engine.ts        # موتور ریسک
+│   ├── types.ts              # تایپ‌های مشترک
+│   └── i18n.tsx              # سیستم بومی‌سازی
+├── note/                     # محتوای Markdown
+│   ├── fa/                   # محتوای فارسی
+│   │   ├── hormuz.md
+│   │   └── persian-gulf.md
+│   └── en/                   # محتوای انگلیسی
+│       ├── hormuz.md
+│       └── persian-gulf.md
+├── server.mts                # سرور سفارشی
+├── package.json              # وابستگی‌ها
+└── docs/                     # مستندات فنی
+    ├── README.md             # این فایل
+    ├── architecture.md       # معماری سیستم
+    ├── features.md           # راهنمای ویژگی‌ها
+    ├── api.md                # مرجع API
+    ├── risk-engine.md        # موتور ریسک
+    ├── deployment.md         # راهنمای استقرار
+    └── data-sources.md       # منابع داده
+```
+
+---
+
+## تصمیمات کلیدی طراحی — Design Decisions
+
+<div dir="rtl">
+
+| تصمیم | دلیل |
+|-------|------|
+| **WebSocket سفارشی** | حذف وابستگی Socket.IO، کنترل کامل روی فریمینگ و ping/pong |
+| **فروشگاه `globalThis`** | مقاوم در برابر hot reload در محیط توسعه Next.js |
+| **RTL-first** | تمام UI فارسی است؛ اعداد لاتین برای خوانایی بهتر |
+| **کلید API سمت سرور** | AISStream و سایر کلیدها هرگز به مرورگر ارسال نمی‌شوند |
+| **تست‌های خالص** | ۵ فایل تست بدون فریم‌ورک، فقط `node:test` |
+
+</div>
+
+<div dir="ltr">
+
+| Decision | Rationale |
+|----------|-----------|
+| **Custom WebSocket** | Drop Socket.IO dependency, full control over framing and ping/pong |
+| **`globalThis` store** | Survives Next.js hot reload in dev mode |
+| **RTL-first** | All UI in Farsi; Latin numerals for readability |
+| **Server-side API keys** | AISStream and other keys never reach the browser |
+| **Pure unit tests** | 5 test files, no framework, just `node:test` |
+
+</div>
+
+---
+
+## فایل‌های مرتبط — Related Files
+
+<div dir="rtl">
+
+- **README.md** — خلاصه پروژه و راهنمای سریع شروع
+- **server.mts** — نقطه ورود سرور
+- **lib/i18n.tsx** — تمام رشته‌های ترجمه UI
+- **public/** — فایل‌های استاتیک (نقشه‌ها، تصاویر)
+
+</div>
+
+<div dir="ltr">
+
+- **README.md** — Project overview and quick start guide
+- **server.mts** — Server entry point
+- **lib/i18n.tsx** — All UI translation strings
+- **public/** — Static assets (maps, images)
 
 </div>

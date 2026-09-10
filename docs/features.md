@@ -1,12 +1,10 @@
-# ✨ Features — ویژگی‌ها
+# راهنمای ویژگی‌ها — Features Guide
 
 ---
 
 <div dir="rtl">
 
-## فارسی
-
-### ۱. نقشه تعاملی
+## ۱. نقشه تعاملی دریایی
 
 نقشه تعاملی هرمز با استفاده از MapLibre GL ساخته شده و شامل ویژگی‌های زیر است:
 
@@ -16,61 +14,47 @@
 - **پاپ‌آپ شناور** — کلیک روی هر شناور اطلاعات جزئی (MMSI، نوع، سرعت، سمت) را نمایش می‌دهد
 - **نمایش رویدادها** — مارکرهای رنگی برای رویدادهای امنیتی و ژئوپلیتیک روی نقشه
 
-### ۲. شاخص‌های بازار (KPI Grid)
+## ۲. شاخص‌های بازار (KPI Grid)
 
 نمایش زنده شاخص‌های کلیدی بازار:
 
 | شاخص | منبع | به‌روزرسانی |
 |------|------|------------|
 | نفت برنت (Brent) | Yahoo Finance `BZ=F` | هر 30 ثانیه |
-| طلا (Gold) | Yahoo Finance `GC=F` | هر 30 ثانیه |
+| طلای جهانی (Gold) | Yahoo Finance `GC=F` | هر 30 ثانیه |
+| طلای ۱۸ عیار | محاسبه از قیمت جهانی طلا + نرخ ارز | هر 30 ثانیه |
+| دلار آمریکا (USD/IRR) | ExchangeRate-API | هر 30 ثانیه |
+| USDT/تومان | Nobitex | هر 30 ثانیه |
 | شاخص دلار (DXY) | Yahoo Finance `DX-Y.NYB` | هر 30 ثانیه |
-| نرخ دلار/ریال | ExchangeRate-API | هر 30 ثانیه |
-| طلای 18 عیار | محاسبه از قیمت جهانی طلا + نرخ ارز | هر 30 ثانیه |
+| ترافیک کشتی‌ها | AISStream | لحظه‌ای |
 
-هر شاخص شامل:
-- مقدار فعلی
-- درصد تغییر
-- نمودار sparkline
-- نشان صعودی/نزولی
+هر شاخص شامل: مقدار فعلی، درصد تغییر، نمودار sparkline، نشان صعودی/نزولی
 
-### ۳. ترافیک AIS کشتیرانی
+## ۳. تحلیل بازار (Market Insight Drawer)
+
+با کلیک روی هر KPI، پنل جزئیات باز می‌شود:
+
+- **نمودار زنده** با بازه‌های 1H / 1D / 1W
+- **تغییرات اثر ریسک** — تأثیر هر شاخص روی شاخص ریسک ترکیبی
+- **هشدار قیمت** — تنظیم قیمت هدف و دریافت هشدار
+- **لیست تماشا** — افزودن شاخص به لیست تماشا
+
+## ۴. ترافیک AIS کشتیرانی
 
 - دریافت داده‌های AIS از AISStream.io از طریق WebSocket سمت سرور
 - **فقط سمت سرور** — کلید API هرگز به مرورگر ارسال نمی‌شود
 - بازخودکار اتصال با exponential backoff (1s → 2s → 4s → ... → 30s)
-- حذف خودکار شناورهای قدیمی (بدون به‌روزرسانی بیش از 10 دقیقه)
-- به‌روزرسانی شاخص ترافیک در real-time
+- حذف خودکار شناورهای قدیمی (بدون به‌روزرسانی بیش از ۱۰ دقیقه)
 
-### ۴. اخبار زنده
+## ۵. اخبار زنده
 
-فید ترکیبی از منابع فارسی و انگلیسی:
+فید ترکیبی از منابع فارسی و انگلیسی با دسته‌بندی خودکار و فیلتر زبان.
 
-**منابع فارسی:**
-- ایرنا (IRNA)
-- مهر (Mehr News)
-- ایسنا (ISNA)
-- Google News فارسی
+## ۶. موتور ریسک
 
-**منابع انگلیسی:**
-- Google News
-- GDELT Project
+شاخص ریسک ترکیبی هرمز از ۵ عامل وزن‌دار محاسبه می‌شود — برای جزئیات بیشتر به [risk-engine.md](risk-engine.md) مراجعه کنید.
 
-**دسته‌بندی خودکار:**
-- Security (امنیتی)
-- Geopolitics (ژئوپلیتیک)
-- Energy (انرژی)
-- Shipping (کشتیرانی)
-- Markets (بازارها)
-- Hormuz (هورمز)
-
-**طبقه‌بندی اهمیت:** low, medium, high, critical
-
-### ۵. موتور ریسک
-
-شاخص ریسک ترکیبی هرمز از 5 عامل وزن‌دار محاسبه می‌شود — برای جزئیات بیشتر به [risk-engine.md](risk-engine.md) مراجعه کنید.
-
-### ۶. سناریوسازی (Scenario Lab)
+## ۷. سناریوسازی (Scenario Lab)
 
 شبیه‌سازی what-if در سمت کلاینت بدون نیاز به round-trip سرور:
 
@@ -78,24 +62,33 @@
 - **شوک کشتیرانی** — تغییر درصدی ترافیک AIS
 - محاسبه فوری تأثیر بر شاخص ریسک
 
-### ۷. تم تاریک/روشن
+## ۸. دروازه خلیج فارس (Knowledge Section)
+
+بخش دانش تعاملی با دو تب:
+
+- **تنگه هرمز** — اهمیت استراتژیک، تاریخچه و آمار
+- **خلیج فارس** — جغرافیا، اقتصاد و تأثیر بر بازار جهانی
+
+محتوا به صورت Markdown از `/note/` بارگذاری می‌شود و از زبان فعال UI پشتیبانی می‌کند.
+
+## ۹. بومی‌سازی دوزبانه (i18n)
+
+- رابط کاربری فارسی و انگلیسی با RTL/LTR خودکار
+- بیش از ۱۰۰ رشته ترجمه در `lib/i18n.tsx`
+- زبان انتخابی در `localStorage` ذخیره می‌شود
+- فونت اصلی: **Vazirmatn**
+
+## ۱۰. تم تاریک/روشن
 
 - پشتیبانی کامل از حالت تاریک
 - انتخاب خودکار بر اساس تنظیمات سیستم عامل
 - رنگ‌های سفارشی برای خوانایی در هر دو حالت
 
-### ۸. خروجی تصویر
+## ۱۱. خروجی تصویر
 
 - دانلود نقشه به‌صورت PNG
 - دانلود کل داشبورد به‌صورت PNG
 - استفاده از modern-screenshot برای تبدیل DOM به تصویر
-
-### ۹. بومی‌سازی و راست‌چین (RTL)
-
-- تمام برچسب‌های UI به **فارسی**
-- اعداد لاتین برای خوانایی بهتر مقادیر عددی
-- زمان با `date-fns/locale/fa-IR`
-- فونت اصلی: **Vazirmatn**
 
 </div>
 
@@ -103,19 +96,17 @@
 
 <div dir="ltr">
 
-## English
-
-### 1. Interactive Map
+## 1. Interactive Maritime Map
 
 Built with MapLibre GL:
 
 - **Real-time vessel positions** — direct from AISStream WebSocket
 - **Auto-clustering** — vessels group automatically at low zoom levels
-- **Vessel-type filter** — filter by tanker, cargo, passenger, etc.
+- **Vessel-type filter** — filter by tanker, cargo, passenger, military, fishing
 - **Vessel popup** — click any vessel for details (MMSI, type, speed, heading)
 - **Event markers** — color-coded security and geopolitical event markers on the map
 
-### 2. Market KPIs (KPI Grid)
+## 2. Market KPIs (KPI Grid)
 
 Live display of key market indicators:
 
@@ -123,35 +114,39 @@ Live display of key market indicators:
 |-----------|--------|-----------------|
 | Brent Crude | Yahoo Finance `BZ=F` | Every 30s |
 | Gold | Yahoo Finance `GC=F` | Every 30s |
-| DXY Index | Yahoo Finance `DX-Y.NYB` | Every 30s |
-| USD/IRR Rate | ExchangeRate-API | Every 30s |
 | 18K Gold | Calculated from global gold + FX rate | Every 30s |
+| USD/IRR | ExchangeRate-API | Every 30s |
+| USDT/IRT | Nobitex | Every 30s |
+| DXY Index | Yahoo Finance `DX-Y.NYB` | Every 30s |
+| Vessel Traffic | AISStream | Real-time |
 
 Each indicator includes: current value, percentage change, sparkline chart, up/down indicator.
 
-### 3. AIS Shipping Traffic
+## 3. Market Insight Drawer
+
+Click any KPI to open a detailed panel:
+
+- **Live chart** with 1H / 1D / 1W ranges
+- **Risk impact** — effect of each indicator on composite risk score
+- **Price alert** — set target price and receive alerts
+- **Watchlist** — add indicator to watchlist
+
+## 4. AIS Shipping Traffic
 
 - Live vessel data from AISStream.io via server-side WebSocket
 - **Server-side only** — API key never sent to browser
 - Auto-reconnection with exponential backoff (1s → 2s → 4s → ... → 30s)
 - Automatic stale vessel eviction (>10 min without update)
-- Real-time traffic KPI updates
 
-### 4. Live News
+## 5. Live News
 
-Combined feed from Persian and English sources:
+Combined feed from Persian and English sources with auto-categorization and language filter.
 
-**Persian Sources:** IRNA, Mehr News, ISNA, Google News FA
-**English Sources:** Google News, GDELT Project
-
-**Auto-categorization:** Security, Geopolitics, Energy, Shipping, Markets, Hormuz
-**Importance levels:** low, medium, high, critical
-
-### 5. Risk Engine
+## 6. Risk Engine
 
 Composite risk score from 5 weighted factors — see [risk-engine.md](risk-engine.md) for details.
 
-### 6. Scenario Lab
+## 7. Scenario Lab
 
 Client-side what-if simulation (no server round-trip):
 
@@ -159,23 +154,32 @@ Client-side what-if simulation (no server round-trip):
 - **Shipping disruption** — adjust AIS traffic change percentage
 - Immediate risk score recalculation
 
-### 7. Dark/Light Theme
+## 8. Gateway to the Persian Gulf (Knowledge Section)
+
+Interactive knowledge section with two tabs:
+
+- **Strait of Hormuz** — strategic importance, history and statistics
+- **Persian Gulf** — geography, economy and global market impact
+
+Content loaded from `/note/` as Markdown, supports active UI language.
+
+## 9. Bilingual i18n
+
+- Farsi and English UI with automatic RTL/LTR
+- 100+ translation strings in `lib/i18n.tsx`
+- Language preference saved in `localStorage`
+- Primary font: **Vazirmatn**
+
+## 10. Dark/Light Theme
 
 - Full dark mode support
 - Automatic system preference detection
 - Custom colors for readability in both modes
 
-### 8. Image Export
+## 11. Image Export
 
 - Download map as PNG
 - Download full dashboard as PNG
 - Uses modern-screenshot for DOM-to-image conversion
-
-### 9. Localization (RTL)
-
-- All UI labels in **Farsi (Persian)**
-- Latin numerals for better numeric readability
-- Dates rendered with `date-fns/locale/fa-IR`
-- Primary font: **Vazirmatn** (optimal Persian UI font)
 
 </div>
