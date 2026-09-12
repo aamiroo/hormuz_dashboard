@@ -6,12 +6,12 @@ import { usePrices } from "@/hooks/usePrices";
 import { useLocale } from "@/lib/i18n";
 import { cn, formatNumber } from "@/lib/utils";
 
-type MarketKey = "brent" | "gold" | "usdIrr" | "dxy";
+type MarketKey = "brent" | "gold" | "btc" | "dxy";
 
 const SERIES: Array<{ key: MarketKey; label: string; color: string; unit: string }> = [
   { key: "brent", label: "Brent", color: "#f59e0b", unit: "$/bbl" },
   { key: "gold", label: "Gold", color: "#06b6d4", unit: "$/oz" },
-  { key: "usdIrr", label: "USD", color: "#10b981", unit: "تومان" },
+  { key: "btc", label: "BTC", color: "#f7931a", unit: "$" },
   { key: "dxy", label: "DXY", color: "#0ea5e9", unit: "index" },
 ];
 
@@ -158,7 +158,7 @@ export function VolatilityChart() {
               }}
               itemStyle={{ color: dark ? "#e8edf5" : "#0f172a", padding: 0 }}
               labelStyle={{ color: dark ? "#5a6e88" : "#64748b", fontSize: "10px" }}
-                                                                      formatter={(v) => [formatNumber(v as number, 4), active.label]}
+              formatter={(v) => [formatNumber(v as number, 4), active.label]}
               labelFormatter={(iso) => formatTooltipDate(iso as string)}
             />
             <Area

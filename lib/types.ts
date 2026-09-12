@@ -4,7 +4,7 @@ export type KpiMetricId =
   | "brent"
   | "gold"
   | "gold_18k"
-  | "usd_irr"
+  | "btc"
   | "usdt_irt"
   | "dxy"
   | "hormuz_traffic";
@@ -65,7 +65,7 @@ export interface PricePoint {
   t: string;
   brent: number;
   gold: number;
-  usdIrr: number;
+  btc: number;
   dxy: number;
 }
 

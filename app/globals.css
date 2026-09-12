@@ -48,8 +48,8 @@
 }
 html[data-theme="dark"] {
   --bg:#060a13; --surface:#0c1222; --surface-elevated:#111827; --surface-active:#141e30;
-  --ink:#e2e8f0; --ink-secondary:#94a3b8; --muted:#475569; --muted-light:#64748b;
-  --border:#1e293b; --border-subtle:#162032;
+  --ink:#e2e8f0; --ink-secondary:#94a3b8; --muted:#5a6e88; --muted-light:#7e95b0;
+  --border:#1e293b; --border-subtle:#1a2740;
   --accent:#38bdf8; --accent-soft:rgba(56,189,248,.08); --accent-deep:#0ea5e9;
   --accent-warm:#fbbf24; --accent-warm-soft:rgba(251,191,36,.08);
   --positive:#34d399; --positive-soft:rgba(52,211,153,.1);
@@ -59,7 +59,7 @@ html[data-theme="dark"] {
   --state-live:#34d399; --state-degraded:#fbbf24; --state-stale:#64748b; --state-offline:#475569;
   --glass-bg:rgba(12,18,34,.85); --glass-border:rgba(30,41,59,.7);
   --glass-blur:20px; --glass-shadow:0 1px 3px rgba(0,0,0,.2),0 8px 32px rgba(0,0,0,.25);
-  --surface-2:#0f1728; --surface-3:#0b1424;
+  --surface-2:#111d30; --surface-3:#0d1626;
   --elevation-1:0 1px 3px rgba(0,0,0,.2),0 6px 16px rgba(0,0,0,.15);
   --elevation-2:0 4px 12px rgba(0,0,0,.25),0 16px 40px rgba(0,0,0,.2);
   --elevation-3:0 8px 24px rgba(0,0,0,.3),0 24px 64px rgba(0,0,0,.25);
@@ -219,17 +219,56 @@ button { cursor:pointer; border:none; background:none; font:inherit; color:inher
   animation:countUp .35s cubic-bezier(.16,1,.3,1);
 }
 
+/* ═══ Hero Banner (inside Header) ═══ */
+.header-bg {
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center 40%;
+  pointer-events:none; z-index:0;
+}
+.header-overlay {
+  position:absolute; inset:0; z-index:1;
+  background:linear-gradient(180deg,
+    rgba(0,0,0,0.35) 0%,
+    rgba(0,0,0,0.25) 50%,
+    rgba(0,0,0,0.45) 100%);
+  pointer-events:none;
+}
+html[data-theme="dark"] .dashboard-header {
+  border-color:rgba(255,255,255,0.08);
+}
+html[data-theme="dark"] .header-overlay {
+  background:linear-gradient(180deg,
+    rgba(0,0,0,0.55) 0%,
+    rgba(0,0,0,0.40) 50%,
+    rgba(0,0,0,0.60) 100%);
+}
+.header-content { position:relative; z-index:2; }
+
 /* ═══ Header — Command ═══ */
 .dashboard-header {
   position:relative; overflow:hidden;
   border:1px solid var(--border);
-  background:var(--surface);
+  background:#0c1a2e;
   box-shadow:var(--elevation-1);
+}
+.dashboard-header .header-content { color:#fff; }
+.dashboard-header .header-content .text-ink { color:#fff; }
+.dashboard-header .header-content .text-muted { color:rgba(255,255,255,0.7); }
+.dashboard-header .header-content .text-muted-light { color:rgba(255,255,255,0.5); }
+.dashboard-header .header-content .icon-button {
+  background:rgba(255,255,255,0.1);
+  border-color:rgba(255,255,255,0.2);
+  color:rgba(255,255,255,0.8);
+}
+.dashboard-header .header-content .icon-button:hover {
+  background:rgba(255,255,255,0.18);
+  border-color:rgba(255,255,255,0.3);
+  color:#fff;
 }
 .dashboard-header::before {
   content:""; position:absolute; top:0; left:0; right:0; height:2px;
   background:linear-gradient(90deg, var(--accent) 0%, var(--positive) 50%, var(--accent-warm) 100%);
-  opacity:.8; pointer-events:none;
+  opacity:.8; pointer-events:none; z-index:3;
 }
 .brand-mark {
   display:grid; place-items:center; width:36px; height:36px; border-radius:var(--radius-sm);

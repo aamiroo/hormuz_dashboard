@@ -10,6 +10,8 @@ import {
   useState,
 } from "react";
 import Map, {
+  Source,
+  Layer,
   Marker,
   Popup,
   type MapRef,
@@ -29,8 +31,10 @@ import { useLocale } from "@/lib/i18n";
 
 import {
   MAP_STYLE,
-  HORMUZ_CENTER,
-  HORMUZ_DEFAULT_ZOOM,
+  MAP_CENTER,
+  MAP_DEFAULT_ZOOM,
+  MAP_MIN_ZOOM,
+  MAP_MAX_ZOOM,
 } from "./mapStyle";
 
 import type { RegionEvent, VesselFeature } from "@/lib/types";
@@ -44,6 +48,8 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { MapControls, MapLegend } from "./MapControls";
+import { SHIPPING_ROUTES, PORTS, TERMINALS, RISK_ZONES } from "./mapLayers";
 
 const SEVERITY_ICON: Record<
   RegionEvent["severity"],
@@ -90,6 +96,17 @@ export const HormuzMap = forwardRef<
   const [filter, setFilter] = useState<"all" | "tanker" | "cargo" | "passenger" | "fishing" | "military">("all");
   const [darkTheme, setDarkTheme] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>({
+    heatmap: true,
+    routes: true,
+    ports: true,
+    terminals: true,
+    riskZones: true,
+  });
+
+  const toggleLayer = useCallback((id: string) => {
+    setActiveLayers((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
 
   useEffect(() => {
     const update = () => setDarkTheme(document.documentElement.dataset.theme === "dark");
@@ -190,6 +207,13 @@ export const HormuzMap = forwardRef<
     if (!map) return;
     setMapLoaded(true);
 
+    // Debug: log map state after load
+    console.debug("[HormuzMap] map loaded", {
+      sources: Object.keys(map.getStyle().sources),
+      layerIds: map.getStyle().layers.map((l: any) => l.id),
+      bounds: map.getBounds()?.toArray(),
+    });
+
     // Create a small triangle SDF image for vessel markers
     const S = 20; // canvas size
     const canvas = document.createElement("canvas");
@@ -250,13 +274,13 @@ export const HormuzMap = forwardRef<
       source.setData(currentData);
     }
 
-    window.setTimeout(sendBbox, 200);
+    window.setTimeout(sendBbox, 50);
   }, [sendBbox]);
 
   // Re-send bbox when WS reconnects (in case map was already loaded)
   useEffect(() => {
     if (!connected || !mapLoaded) return;
-    const timer = window.setTimeout(sendBbox, 300);
+    const timer = window.setTimeout(sendBbox, 100);
     return () => window.clearTimeout(timer);
   }, [connected, mapLoaded, sendBbox]);
 
@@ -268,16 +292,9 @@ export const HormuzMap = forwardRef<
     map.setLayoutProperty("base-dark", "visibility", darkTheme ? "visible" : "none");
   }, [darkTheme, mapLoaded]);
 
-  // Re-send bbox when WS reconnects (in case map was already loaded)
-  useEffect(() => {
-    if (!connected || !mapLoaded) return;
-    const timer = window.setTimeout(sendBbox, 300);
-    return () => window.clearTimeout(timer);
-  }, [connected, mapLoaded, sendBbox]);
-
   const onMoveEnd = useCallback(() => {
     const now = Date.now();
-    if (now - bboxSentAt.current < 5_000) return;
+    if (now - bboxSentAt.current < 2_000) return;
     bboxSentAt.current = now;
     sendBbox();
   }, [sendBbox]);
@@ -289,7 +306,9 @@ export const HormuzMap = forwardRef<
         className
       )}
     >
-      <div className="map-ctrl absolute right-3 top-3 z-10 flex flex-wrap items-center gap-1 rounded-xl border border-white/15 bg-[#0a0d1e]/75 p-1.5 text-white shadow-lg backdrop-blur-xl" dir={dir}>
+      <MapControls layers={activeLayers} onToggle={toggleLayer} />
+      <MapLegend layers={activeLayers} />
+      <div className="map-ctrl absolute right-3 top-3 z-20 flex flex-wrap items-center gap-1 rounded-xl border border-white/15 bg-[#0a0d1e]/75 p-1.5 text-white shadow-lg backdrop-blur-xl" dir={dir}>
         <span className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold"><Ship className="h-3.5 w-3.5 text-accent" /> {vesselGeoJson.features.length}</span>
         <span className="h-4 w-px bg-white/15" />
         {([
@@ -320,18 +339,18 @@ export const HormuzMap = forwardRef<
           );
         })}
       </div>
-      <div className="absolute left-3 top-3 z-10 rounded-lg border border-white/10 bg-black/60 px-2.5 py-1.5 text-[10px] text-white shadow-lg backdrop-blur-md" dir="ltr">
+      <div className="absolute left-3 top-12 z-20 rounded-lg border border-white/10 bg-black/60 px-2.5 py-1.5 text-[10px] text-white shadow-lg backdrop-blur-md" dir="ltr">
         <div className="flex items-center gap-1.5"><span className="live-dot" /> AIS · {data?.vessels.stale ? t("map.stale") : t("map.live")}</div>
       </div>
       <Map
         ref={mapRef}
         initialViewState={{
-          longitude: HORMUZ_CENTER[0],
-          latitude: HORMUZ_CENTER[1],
-          zoom: HORMUZ_DEFAULT_ZOOM,
+          longitude: MAP_CENTER[0],
+          latitude: MAP_CENTER[1],
+          zoom: MAP_DEFAULT_ZOOM,
         }}
-        minZoom={3}
-        maxZoom={18}
+        minZoom={MAP_MIN_ZOOM}
+        maxZoom={MAP_MAX_ZOOM}
         mapStyle={MAP_STYLE}
         onMoveEnd={onMoveEnd}
         onLoad={onMapLoad}
@@ -345,7 +364,132 @@ export const HormuzMap = forwardRef<
           height: "100%",
         }}
       >
-        {/* vessels source+layer are defined in MAP_STYLE */}
+        {/* ── Declarative overlay sources + layers ──
+            react-map-gl Source/Layer survive setStyle wipes via styledata listener.
+            Render order: overlay layers first → vessel layer added on top in onMapLoad. */}
+
+        {/* GeoJSON Sources for overlays */}
+        <Source id="routes" type="geojson" data={SHIPPING_ROUTES} />
+        <Source id="ports" type="geojson" data={PORTS} />
+        <Source id="terminals" type="geojson" data={TERMINALS} />
+        <Source id="riskZones" type="geojson" data={RISK_ZONES} />
+
+        {/* Risk Zones */}
+        <Layer
+          id="riskZones-fill"
+          type="fill"
+          source="riskZones"
+          layout={{ visibility: activeLayers.riskZones ? "visible" : "none" }}
+          paint={{
+            "fill-color": ["match", ["get", "level"], "critical", "rgba(239,68,68,0.18)", "elevated", "rgba(249,115,22,0.15)", "moderate", "rgba(245,158,11,0.12)", "rgba(14,165,233,0.10)"] as any,
+            "fill-outline-color": ["match", ["get", "level"], "critical", "rgba(239,68,68,0.6)", "elevated", "rgba(249,115,22,0.5)", "moderate", "rgba(245,158,11,0.4)", "rgba(14,165,233,0.35)"] as any,
+          } as any}
+        />
+        <Layer
+          id="riskZones-border"
+          type="line"
+          source="riskZones"
+          layout={{ visibility: activeLayers.riskZones ? "visible" : "none" }}
+          paint={{
+            "line-color": ["match", ["get", "level"], "critical", "#ef4444", "elevated", "#f97316", "moderate", "#f59e0b", "#0ea5e9"] as any,
+            "line-width": 2,
+            "line-dasharray": [4, 2],
+          } as any}
+        />
+
+        {/* Shipping Routes */}
+        <Layer
+          id="routes-line"
+          type="line"
+          source="routes"
+          layout={{ visibility: activeLayers.routes ? "visible" : "none" }}
+          paint={{
+            "line-color": "#0ea5e9",
+            "line-width": ["match", ["get", "type"], "main", 3, "lng", 2.5, 2] as any,
+            "line-dasharray": [6, 3],
+            "line-opacity": 0.8,
+          } as any}
+        />
+
+        {/* Ports */}
+        <Layer
+          id="ports-circle"
+          type="circle"
+          source="ports"
+          layout={{ visibility: activeLayers.ports ? "visible" : "none" }}
+          paint={{
+            "circle-radius": ["match", ["get", "capacity"], "major", 8, "medium", 6, 5] as any,
+            "circle-color": "#0ea5e9",
+            "circle-stroke-color": "#fff",
+            "circle-stroke-width": 1.5,
+          } as any}
+        />
+        <Layer
+          id="ports-label"
+          type="symbol"
+          source="ports"
+          layout={{
+            visibility: activeLayers.ports ? "visible" : "none",
+            "text-field": ["get", "name"] as any,
+            "text-font": ["Open Sans Regular"] as any,
+            "text-size": 11,
+            "text-anchor": "top",
+            "text-offset": [0, 1.2] as any,
+          } as any}
+          paint={{
+            "text-color": darkTheme ? "#e2e8f0" : "#1e293b",
+            "text-halo-color": darkTheme ? "rgba(15,23,42,0.8)" : "rgba(255,255,255,0.95)",
+            "text-halo-width": 2,
+          } as any}
+        />
+
+        {/* Terminals */}
+        <Layer
+          id="terminals-circle"
+          type="circle"
+          source="terminals"
+          layout={{ visibility: activeLayers.terminals ? "visible" : "none" }}
+          paint={{
+            "circle-radius": ["match", ["get", "type"], "lng", 8, 7] as any,
+            "circle-color": ["match", ["get", "type"], "lng", "#a855f7", "#f59e0b"] as any,
+            "circle-stroke-color": "#fff",
+            "circle-stroke-width": 1.5,
+          } as any}
+        />
+        <Layer
+          id="terminals-label"
+          type="symbol"
+          source="terminals"
+          layout={{
+            visibility: activeLayers.terminals ? "visible" : "none",
+            "text-field": ["get", "name"] as any,
+            "text-font": ["Open Sans Regular"] as any,
+            "text-size": 11,
+            "text-anchor": "top",
+            "text-offset": [0, 1.2] as any,
+          } as any}
+          paint={{
+            "text-color": darkTheme ? "#e2e8f0" : "#1e293b",
+            "text-halo-color": darkTheme ? "rgba(15,23,42,0.8)" : "rgba(255,255,255,0.95)",
+            "text-halo-width": 2,
+          } as any}
+        />
+
+        {/* Vessel Heatmap — uses the style-defined "vessels" source */}
+        <Layer
+          id="vessels-heatmap"
+          type="heatmap"
+          source="vessels"
+          maxzoom={12}
+          layout={{ visibility: activeLayers.heatmap ? "visible" : "none" }}
+          paint={{
+            "heatmap-weight": ["interpolate", ["linear"], ["get", "speedKnots"], 0, 0.3, 10, 0.8, 20, 1] as any,
+            "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, 1, 9, 3, 12, 6] as any,
+            "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(14,165,233,0)", 0.2, "rgba(14,165,233,0.3)", 0.4, "rgba(14,165,233,0.5)", 0.6, "rgba(245,158,11,0.6)", 0.8, "rgba(239,68,68,0.7)", 1, "rgba(239,68,68,0.9)"] as any,
+            "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 0, 6, 9, 25, 12, 40] as any,
+            "heatmap-opacity": 0.8,
+          } as any}
+        />
 
         {events.map((evt) => {
           const Icon =

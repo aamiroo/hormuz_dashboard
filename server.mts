@@ -54,7 +54,7 @@ const WS_PING_INTERVAL_MS = 30_000;
 // ── AIS bbox limits ────────────────────────────────────────────────────
 const AIS_BBOX_MIN_MOVEMENT = 0.5;   // degrees
 const AIS_BBOX_MIN_INTERVAL_MS = 2000; // per-client cooldown
-const AIS_BBOX_MAX_AREA = 400;        // square degrees (~20°×20°)
+const AIS_BBOX_MAX_AREA = 4000;       // square degrees (~60°×60°)
 
 const clients = new Set<SocketClient>();
 const WS_OPEN = 1;
@@ -351,7 +351,7 @@ process.on("unhandledRejection", (reason) => {
   console.error("[FATAL] unhandledRejection:", reason instanceof Error ? reason.stack ?? reason.message : reason);
 });
 
-const VESSEL_BROADCAST_INTERVAL_MS = 2_000;
+const VESSEL_BROADCAST_INTERVAL_MS = 1_000;
 const VESSEL_STALE_MS = 10 * 60 * 1000; // 10 min
 let lastVesselBroadcast = 0;
 let vesselBroadcastPending = false;

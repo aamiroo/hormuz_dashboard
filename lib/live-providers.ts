@@ -214,6 +214,10 @@ export async function fetchMarketData(trafficCount = 0) {
   const nobitex = nobitexResult.status === "fulfilled" ? nobitexResult.value : null;
   const estjtGold = estjtResult.status === "fulfilled" ? estjtResult.value : null;
 
+// Bitcoin historical data from CoinGecko (30-day)
+  let btcHistory: number[] = [];
+  let btcUsd: number = 0;
+
   // At least one must succeed or we can't produce any KPIs.
   if (!brent && !gold && !dxy && !nobitex && !estjtGold) {
     throw new Error("All market providers failed — cannot build market KPIs");
@@ -243,12 +247,14 @@ export async function fetchMarketData(trafficCount = 0) {
     kpis.push(metric("gold_18k", "طلای ۱۸ عیار", gold18kTomanPerGram, "تومان/گرم", gold18kChange, gold.points.map((p) => safeVal((p.value / 31.1034768) * ((fx.rate || 1) / 10) * (18 / 24), 0)), "Gold + FX"));
   }
 
-  // USD/IRR — prefer Tindex; fallback: Nobitex (crypto-market rate); then ExchangeRate-API
-  if (fx) {
-    kpis.push(metric("usd_irr", "دلار", safeVal(fx.rate / 10, 0), "تومان", fx.changePct, fx.history.map((p) => safeVal(p / 10, 0)), fx.source));
-  } else if (nobitex) {
-    // Nobitex lastTradeToman is already in Toman
-    kpis.push(metric("usd_irr", "دلار", nobitex.lastTradeToman, "تومان", 0, [nobitex.bestBidToman, nobitex.lastTradeToman, nobitex.bestAskToman], "Nobitex"));
+  // Bitcoin — CoinGecko (real-time + 30d history)
+  try {
+    const btcData = await fetchCoinGeckoBtc();
+    btcUsd = btcData.price;
+    btcHistory = btcData.history;
+    kpis.push(metric("btc", "بیت‌کوین", btcUsd, "$", btcData.changePct, btcHistory, "CoinGecko"));
+  } catch (e) {
+    console.warn("[CoinGecko] BTC failed:", (e as Error).message);
   }
 
   // USDT/IRT — Nobitex crypto exchange rate with bid/ask
@@ -265,7 +271,7 @@ export async function fetchMarketData(trafficCount = 0) {
   const brentPts = brent?.points ?? [];
   const goldPts = gold?.points ?? [];
   const dxyPts = dxy?.points ?? [];
-  const maxLen = Math.max(brentPts.length, goldPts.length, dxyPts.length, 1);
+  const maxLen = Math.max(brentPts.length, goldPts.length, dxyPts.length, btcHistory.length, 1);
 
   const points: PricePoint[] = Array.from({ length: Math.min(maxLen, 288) }, (_, i) => {
     const bIdx = Math.min(i, brentPts.length - 1);
@@ -275,7 +281,7 @@ export async function fetchMarketData(trafficCount = 0) {
       t: brentPts[bIdx]?.t ?? goldPts[gIdx]?.t ?? dxyPts[dIdx]?.t ?? new Date().toISOString(),
       brent: safeVal(brentPts[bIdx]?.value, brent?.current ?? 0),
       gold: safeVal(goldPts[gIdx]?.value, gold?.current ?? 0),
-      usdIrr: safeVal(fx?.rate, 0) / 10,
+      btc: safeVal(btcHistory[Math.min(i, btcHistory.length - 1)], 0),
       dxy: safeVal(dxyPts[dIdx]?.value, dxy?.current ?? 0),
     } satisfies PricePoint;
   });
@@ -326,6 +332,24 @@ async function fetchUsdIrr(): Promise<{ rate: number; changePct: number; history
   const rate = json.rates?.IRR;
   if (!rate) throw new Error("ExchangeRate API did not return IRR");
   return { rate, changePct: 0, history: [rate], source: "ExchangeRate-API (official-rate feed)" };
+}
+
+async function fetchCoinGeckoBtc(): Promise<{ price: number; changePct: number; history: number[] }> {
+  // Current price
+  const priceData = await fetchJson<{ bitcoin?: { usd?: number; usd_24h_change?: number } }>(
+    "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true",
+  );
+  const price = priceData.bitcoin?.usd;
+  if (!price || !Number.isFinite(price)) throw new Error("CoinGecko BTC price missing");
+
+  // 30-day market chart for sparkline
+  const chartData = await fetchJson<{ prices?: [number, number][] }>(
+    "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=30",
+  );
+  const history = (chartData.prices ?? []).map(([, v]) => Math.round(v * 100) / 100);
+  const changePct = priceData.bitcoin?.usd_24h_change ?? 0;
+
+  return { price, changePct: Math.round(changePct * 100) / 100, history };
 }
 
 async function fetchTindexGold18k(): Promise<{ price: number; changePct: number; sparkline: number[] } | null> {

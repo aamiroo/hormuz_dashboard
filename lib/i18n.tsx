@@ -146,6 +146,15 @@ const T = {
   "map.updatedAt": { fa: "بروزرسانی:", en: "Updated:" },
   "map.loading": { fa: "در حال بارگذاری موقعیت شناورها...", en: "Loading vessel positions..." },
 
+  /* ── Map Overlay Layers ── */
+  "map.layers": { fa: "لایه‌ها", en: "Layers" },
+  "map.overlayLayers": { fa: "لایه‌های نقشه", en: "Map Layers" },
+  "map.layer.heatmap": { fa: "نقشه حرارتی", en: "Traffic Heatmap" },
+  "map.layer.routes": { fa: "مسیرهای کشتیرانی", en: "Shipping Routes" },
+  "map.layer.ports": { fa: "بنادر", en: "Ports" },
+  "map.layer.terminals": { fa: "ترمینال‌ها", en: "Terminals" },
+  "map.layer.riskZones": { fa: "مناطق ریسک", en: "Risk Zones" },
+
   /* ── News Filters ── */
   "news.filterAll": { fa: "همه", en: "All" },
   "news.filterFA": { fa: "فارسی", en: "Persian" },
@@ -156,7 +165,7 @@ const T = {
   "kpi.brent": { fa: "نفت برنت", en: "Brent Oil" },
   "kpi.gold": { fa: "طلای جهانی", en: "Gold" },
   "kpi.gold_18k": { fa: "طلای ۱۸ عیار", en: "Gold 18K" },
-  "kpi.usd_irr": { fa: "دلار آمریکا", en: "USD/IRR" },
+  "kpi.btc": { fa: "بیت‌کوین", en: "Bitcoin" },
   "kpi.usdt_irt": { fa: "تتر/تومان (نوبیتکس)", en: "USDT/IRT" },
   "kpi.dxy": { fa: "شاخص دلار", en: "Dollar Index" },
   "kpi.hormuz_traffic": { fa: "ترافیک کشتی‌ها", en: "Vessel Traffic" },

@@ -51,29 +51,42 @@ export async function exportMapImage(dataUrl: string) {
 }
 
 /**
- * Inline all CSS custom properties on every element in `node` so that
- * modern-screenshot sees resolved colours rather than var(--...) tokens.
+ * Resolve all CSS custom properties on the live element tree, then inline
+ * them so the off-screen clone renders correctly without a stylesheet.
  */
-function inlineCssVars(root: HTMLElement) {
-  const computedStyle = getComputedStyle(root);
-  const cssVars = [
-    "--bg", "--surface", "--ink", "--muted", "--border",
-    "--accent", "--accent-soft", "--gold", "--gold-soft",
-    "--persian-teal", "--persian-teal-soft",
-  ];
-  for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
-    const style = getComputedStyle(el);
-    for (const v of cssVars) {
-      const val = style.getPropertyValue(v).trim();
+function inlineAllCssVars(root: HTMLElement) {
+  // Collect every --custom-property from :root / html[data-theme] stylesheets
+  const allVars = new Set<string>();
+  try {
+    for (const sheet of document.styleSheets) {
+      for (const rule of (sheet.cssRules ?? [])) {
+        if (rule instanceof CSSStyleRule) {
+          for (let i = 0; i < rule.style.length; i++) {
+            const prop = rule.style.item(i);
+            if (prop && prop.startsWith("--")) allVars.add(prop);
+          }
+        }
+      }
+    }
+  } catch { /* cross-origin sheet – skip */ }
+
+  const tree = [root, ...root.querySelectorAll<HTMLElement>("*")];
+  for (const el of tree) {
+    const cs = getComputedStyle(el);
+    for (const v of allVars) {
+      const val = cs.getPropertyValue(v).trim();
       if (val) el.style.setProperty(v, val);
     }
-    // Also resolve background-color so dark surfaces render correctly
-    const bg = style.backgroundColor;
+    // Resolve computed background + color for elements that rely on
+    // inherited / translucent values
+    const bg = cs.backgroundColor;
     if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
       el.style.backgroundColor = bg;
     }
-    const color = style.color;
-    if (color) el.style.color = color;
+    const c = cs.color;
+    if (c) el.style.color = c;
+    const bc = cs.borderColor;
+    if (bc && bc !== "rgb(0, 0, 0)") el.style.borderColor = bc;
   }
 }
 
@@ -86,19 +99,28 @@ function inlineCssVars(root: HTMLElement) {
 export async function exportDashboardImage(node: HTMLElement) {
   const isDark = document.documentElement.dataset.theme === "dark";
 
-  // Clone node and inline CSS variables to ensure correct dark mode rendering
+  // Deep-clone the node so we can inline vars without mutating the live DOM
   const clone = node.cloneNode(true) as HTMLElement;
-  inlineCssVars(clone);
 
-  // Temporarily inject clone off-screen for capture
+  // Give clone explicit dimensions so the renderer doesn't collapse it
+  const rect = node.getBoundingClientRect();
   clone.style.position = "fixed";
   clone.style.top = "-9999px";
   clone.style.left = "-9999px";
-  clone.style.width = `${node.scrollWidth}px`;
+  clone.style.width = `${rect.width}px`;
+  clone.style.maxWidth = `${rect.width}px`;
+  clone.style.height = `${node.scrollHeight}px`;
   clone.style.zIndex = "-1";
+  clone.style.overflow = "hidden";
+  clone.style.margin = "0";
+  clone.style.padding = node.style.padding || "";
+
   document.body.appendChild(clone);
 
+  // Inline AFTER appending so getComputedStyle picks up stylesheet vars
   try {
+    inlineAllCssVars(clone);
+
     const dataUrl = await domToPng(clone, {
       scale: 2,
       backgroundColor: isDark ? "#0b1120" : "#f0f4f8",

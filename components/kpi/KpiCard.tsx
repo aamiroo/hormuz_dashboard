@@ -8,7 +8,7 @@ const ACCENT_GRADIENT: Record<KpiMetric["id"], string> = {
   brent: "from-amber-500 to-orange-400",
   gold: "from-yellow-500 to-amber-400",
   gold_18k: "from-yellow-500 to-amber-400",
-  usd_irr: "from-sky-500 to-cyan-400",
+  btc: "from-orange-500 to-yellow-400",
   usdt_irt: "from-emerald-500 to-teal-400",
   dxy: "from-cyan-500 to-teal-400",
   hormuz_traffic: "from-sky-500 to-blue-400",
@@ -18,7 +18,7 @@ const ACCENT_COLOR: Record<KpiMetric["id"], string> = {
   brent: "#f59e0b",
   gold: "#eab308",
   gold_18k: "#eab308",
-  usd_irr: "#0ea5e9",
+  btc: "#f7931a",
   usdt_irt: "#10b981",
   dxy: "#06b6d4",
   hormuz_traffic: "#0ea5e9",
@@ -79,7 +79,7 @@ export function KpiCard({ metric, interactive = false }: { metric: KpiMetric; in
     <div
       className={cn(
         "card-enter glow-border group relative overflow-hidden rounded-xl border border-border",
-        "bg-surface",
+        "bg-surface h-full",
         "min-h-[96px] p-3.5 sm:min-h-[116px] sm:p-4",
         "transition-all duration-300",
         interactive &&

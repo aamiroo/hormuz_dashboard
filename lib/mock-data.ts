@@ -155,7 +155,7 @@ export function generateMockPriceSeries(points = 288): PricePoint[] {
       t: new Date(now - i * 1000 * 60 * 5).toISOString(),
       brent: round(brent, 2),
       gold: round(gold, 2),
-      usdIrr: 4200,
+      btc: 65000,
       dxy: 100,
     });
   }

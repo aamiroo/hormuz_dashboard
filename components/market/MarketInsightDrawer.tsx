@@ -28,7 +28,18 @@ export function MarketInsightDrawer({ metric, series, risk, onClose }: Props) {
 
   const chart = useMemo(() => {
     if (!metric) return [];
-    const values = metric.id === "brent" ? series.map((p) => p.brent) : metric.id === "gold" ? series.map((p) => p.gold) : metric.id === "usd_irr" ? series.map((p) => p.usdIrr) : metric.id === "dxy" ? series.map((p) => p.dxy) : metric.sparkline ?? [];
+    // Map metric ID to the matching priceSeries field
+    const SERIES_MAP: Record<string, (p: PricePoint) => number> = {
+      brent: (p) => p.brent,
+      gold: (p) => p.gold,
+      gold_18k: (p) => p.gold,
+      btc: (p) => p.btc,
+      dxy: (p) => p.dxy,
+    };
+    const extractor = SERIES_MAP[metric.id];
+    const values = extractor
+      ? series.map(extractor)
+      : metric.sparkline ?? [];
     return values.slice(-(range === "1H" ? 12 : range === "1D" ? 48 : values.length));
   }, [metric, range, series]);
 

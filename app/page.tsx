@@ -60,7 +60,9 @@ function DashboardPage() {
     <main ref={dashboardRef} className="mx-auto max-w-[1480px] px-3 py-3 sm:px-5 sm:py-4 lg:px-7" dir={dir}>
       {/* Situation Bar */}
       <header className="dashboard-header sticky top-0 z-30 mb-4 sm:mb-5 safe-left">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3">
+        <img src="/hormuz-header.jpeg" alt="Strait of Hormuz — تنگه هرمز" className="header-bg" />
+        <div className="header-overlay" />
+        <div className="header-content flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5 sm:py-3">
           <div className="flex items-center gap-3">
             <div className="brand-mark">
               <Radar className="h-[16px] w-[16px]" />
@@ -127,11 +129,12 @@ function DashboardPage() {
       {/* Map */}
       <SectionReveal><section className="mt-4 sm:mt-5"><div className="panel p-0 overflow-hidden h-[320px] sm:h-[400px] lg:h-[460px]"><HormuzMap events={snapshot.events} ref={mapRef} /></div></section></SectionReveal>
 
-      {/* Risk Intelligence + Scenario Lab */}
+      {/* Risk Intelligence + Signals */}
       <SectionReveal><section className="mt-4 sm:mt-5 grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-5"><RiskCard /></div>
-        <div className="lg:col-span-4"><ScenarioCard /></div>
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-7"><RiskCard /></div>
+        {/* ScenarioCard — temporarily hidden */}
+        {/* <div className="lg:col-span-4"><ScenarioCard /></div> */}
+        <div className="lg:col-span-5">
           <div className="panel p-4 h-full">
             <div className="section-title mb-3"><span>{t("risk.signals")}</span></div>
             <RiskSignals />

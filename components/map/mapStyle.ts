@@ -1,10 +1,9 @@
 /**
  * Combined raster basemap with both light (OSM) and dark (CARTO) tiles,
- * plus a vessels GeoJSON source+layer baked into the style so maplibre-gl v6
- * processes them during initial style loading (avoids tile-pipeline issues with
- * imperatively added GeoJSON sources).
- * Dark/light toggle is handled imperatively via layout visibility —
- * no setStyle() call, so sources/layers are never wiped.
+ * plus vessel GeoJSON source. Dark/light toggle via layout visibility.
+ * Overlay sources/layers are declared as <Source> and <Layer> children of
+ * <Map> in HormuzMap — react-map-gl manages their lifecycle and survives
+ * any internal setStyle wipes via styledata listeners.
  */
 export const MAP_STYLE = {
   version: 8 as const,
@@ -29,26 +28,12 @@ export const MAP_STYLE = {
     },
   },
   layers: [
-    {
-      id: "base-light",
-      type: "raster" as const,
-      source: "raster-light",
-      minzoom: 0,
-      maxzoom: 19,
-    },
-    {
-      id: "base-dark",
-      type: "raster" as const,
-      source: "raster-dark",
-      minzoom: 0,
-      maxzoom: 19,
-      layout: { visibility: "none" as const },
-    },
-    // Vessel layer added programmatically in onMapLoad (needs triangle icon)
-  ],
+    { id: "base-light", type: "raster" as const, source: "raster-light", minzoom: 0, maxzoom: 19 },
+    { id: "base-dark", type: "raster" as const, source: "raster-dark", minzoom: 0, maxzoom: 19, layout: { visibility: "none" as const } },
+  ] as any[],
 };
 
-export const HORMUZ_CENTER: [number, number] = [54, 32.5];
-export const HORMUZ_DEFAULT_ZOOM = 3.8;
-export const HORMUZ_MIN_ZOOM = 2;
-export const HORMUZ_MAX_ZOOM = 18;
+export const MAP_CENTER: [number, number] = [55, 26];
+export const MAP_DEFAULT_ZOOM = 5;
+export const MAP_MIN_ZOOM = 2;
+export const MAP_MAX_ZOOM = 18;
