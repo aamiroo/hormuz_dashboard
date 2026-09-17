@@ -454,7 +454,7 @@ function connectAis() {
         if (feature) {
           normalizedCount++;
           vessels.set(key, feature);
-          if (vessels.size > 2500) vessels.delete(vessels.keys().next().value as string);
+          if (vessels.size > 10000) vessels.delete(vessels.keys().next().value as string);
           if (firstVesselTimer) { clearTimeout(firstVesselTimer); firstVesselTimer = undefined; }
           if (vessels.size === 1) console.log("[AIS-PIPELINE] ✅ First vessel received – stream is live!");
           const snap = getDashboardSnapshot();

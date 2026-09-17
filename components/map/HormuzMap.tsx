@@ -396,6 +396,24 @@ export const HormuzMap = forwardRef<
             "line-dasharray": [4, 2],
           } as any}
         />
+        <Layer
+          id="riskZones-label"
+          type="symbol"
+          source="riskZones"
+          layout={{
+            visibility: activeLayers.riskZones ? "visible" : "none",
+            "text-field": ["get", "name"] as any,
+            "text-font": ["Open Sans Regular"] as any,
+            "text-size": 10,
+            "text-anchor": "center",
+            "text-max-width": 8,
+          } as any}
+          paint={{
+            "text-color": darkTheme ? "#e2e8f0" : "#1e293b",
+            "text-halo-color": darkTheme ? "rgba(15,23,42,0.85)" : "rgba(255,255,255,0.95)",
+            "text-halo-width": 2,
+          } as any}
+        />
 
         {/* Shipping Routes */}
         <Layer
@@ -408,6 +426,25 @@ export const HormuzMap = forwardRef<
             "line-width": ["match", ["get", "type"], "main", 3, "lng", 2.5, 2] as any,
             "line-dasharray": [6, 3],
             "line-opacity": 0.8,
+          } as any}
+        />
+        <Layer
+          id="routes-label"
+          type="symbol"
+          source="routes"
+          layout={{
+            visibility: activeLayers.routes ? "visible" : "none",
+            "text-field": ["get", "name"] as any,
+            "text-font": ["Open Sans Regular"] as any,
+            "text-size": 9,
+            "symbol-placement": "line",
+            "symbol-spacing": 200,
+            "text-max-width": 12,
+          } as any}
+          paint={{
+            "text-color": darkTheme ? "#93c5fd" : "#1e40af",
+            "text-halo-color": darkTheme ? "rgba(15,23,42,0.9)" : "rgba(255,255,255,0.95)",
+            "text-halo-width": 2,
           } as any}
         />
 
