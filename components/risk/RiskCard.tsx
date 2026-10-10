@@ -94,30 +94,30 @@ export function RiskCard() {
   const maxContributor = Math.max(1, ...contributors.map((c) => c.score));
 
   return (
-    <div className={cn("panel p-5", classes.border)}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-semibold text-ink">{t("risk.title")}</p>
-          <p className="mt-1 text-xs text-muted">{t("risk.subtitle")}</p>
+    <div className={cn("panel p-4 sm:p-5 h-full", classes.border)}>
+      <div className="panel-head-row">
+        <div className="min-w-0">
+          <span className="eyebrow">{t("risk.subtitle")}</span>
+          <p className="panel-title mt-1.5">{t("risk.title")}</p>
         </div>
-        <div className={cn("grid h-10 w-10 place-items-center rounded-xl", classes.soft)}>
+        <div className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-inset", classes.soft, classes.border)}>
           <ShieldAlert className={cn("h-5 w-5", classes.text)} />
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-4">
+      <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-surface-2/60 p-3.5">
         <div className="flex flex-col items-center">
-          <span className={cn("font-mono text-5xl font-black tabular-nums leading-none", classes.text)} dir="ltr">
+          <span className={cn("font-mono text-[46px] font-black tabular-nums leading-none", classes.text)} dir="ltr">
             <AnimatedNumber value={risk.score} />
           </span>
-          <span className="text-[10px] text-muted mt-1">{t("risk.outOf100")}</span>
+          <span className="mt-1.5 text-[10px] text-muted">{t("risk.outOf100")}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-semibold", classes.soft, classes.text)}>
+          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset", classes.soft, classes.border, classes.text)}>
             {t(`risk.level.${risk.level}`)}
           </span>
-          <p className="mt-1.5 text-[11px] leading-5 text-muted">
-            {t(`risk.desc.${tone}`)}
+          <p className="mt-2 text-[11.5px] leading-6 text-muted">
+            {t(`risk.desc.${tone.toUpperCase()}`)}
           </p>
         </div>
       </div>
@@ -181,8 +181,8 @@ export function RiskCard() {
         )}
       </div>
 
-      <div className="mt-4 space-y-2.5">
-        <p className="text-[10px] font-semibold text-muted">{t("risk.factors")}</p>
+      <div className="mt-5 space-y-2.5">
+        <p className="eyebrow">{t("risk.factors")}</p>
         {contributors.map((item) => (
           <div key={item.label}>
             <div className="mb-1 flex items-center justify-between text-[11px]">

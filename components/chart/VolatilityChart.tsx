@@ -84,44 +84,55 @@ export function VolatilityChart() {
   };
 
   return (
-    <div className="panel p-4" dir="ltr">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
-          {SERIES.map((item) => (
-            <button
-              key={item.key}
-              onClick={() => setSelected(item.key)}
-              className={cn("range-button", selected === item.key && "active")}
+    <div className="panel h-full p-4 sm:p-5" dir="ltr">
+      <div className="panel-head-row">
+        <div className="min-w-0">
+          <span className="eyebrow">{t("chart.title")}</span>
+          <div className="mt-2 flex flex-wrap items-baseline gap-2">
+            <span className="font-mono text-[26px] font-black leading-none text-ink tabular-nums" dir="ltr">
+              {formatNumber(value, 4)}
+            </span>
+            <span className="text-xs text-muted">{active.unit}</span>
+            <span
+              className="rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold"
+              style={{ color: momentumColor, background: `${momentumColor}18` }}
             >
-              {item.label}
-            </button>
-          ))}
+              {momentum === "up" ? "▲" : momentum === "down" ? "▼" : "—"}
+            </span>
+            <span className="ml-1 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-muted">
+              <span className="live-dot" /> {t("chart.live")}
+            </span>
+          </div>
+          <p className="panel-sub">{t("chart.hint")}</p>
         </div>
-        <div className="flex items-center gap-1.5">
-          {WINDOWS.map((w) => (
-            <button
-              key={w.secs}
-              onClick={() => setWindowSecs(w.secs)}
-              className={cn("range-button text-[10px]", windowSecs === w.secs && "active")}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 text-right">
-          <span className="font-mono text-sm font-bold text-ink" dir="ltr">
-            {formatNumber(value, 4)}
-          </span>
-          <span className="text-xs text-muted">{active.unit}</span>
-          <span className="mx-1 text-border">•</span>
-          <span className="text-[10px] text-muted">{t("chart.live")}</span>
-          <span className="font-mono text-xs font-semibold" style={{ color: momentumColor }}>
-            {momentum === "up" ? "▲" : momentum === "down" ? "▼" : "—"}
-          </span>
+
+        <div className="flex flex-col items-end gap-2">
+          <div className="segmented">
+            {SERIES.map((item) => (
+              <button
+                key={item.key}
+                onClick={() => setSelected(item.key)}
+                className={cn("range-button border-transparent bg-transparent", selected === item.key && "active")}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {WINDOWS.map((w) => (
+              <button
+                key={w.secs}
+                onClick={() => setWindowSecs(w.secs)}
+                className={cn("range-button text-[10px]", windowSecs === w.secs && "active")}
+              >
+                {w.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="h-[200px] sm:h-[290px] w-full">
+      <div className="h-[200px] sm:h-[280px] w-full">
         <ResponsiveContainer>
           <AreaChart data={points} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
             <defs>

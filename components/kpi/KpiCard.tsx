@@ -39,10 +39,10 @@ function Sparkline({ data, id }: { data: number[]; id: string }) {
   const color = ACCENT_COLOR[id as KpiMetric["id"]] ?? "var(--accent)";
 
   return (
-    <svg viewBox="0 0 100 20" className="mt-2 h-5 w-full" preserveAspectRatio="none">
+    <svg viewBox="0 0 100 20" className="mt-auto h-5 w-full pt-2" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.20" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
@@ -57,10 +57,10 @@ export function KpiCard({ metric, interactive = false }: { metric: KpiMetric; in
   const DirIcon = metric.direction === "up" ? ArrowUpRight : metric.direction === "down" ? ArrowDownRight : Minus;
   const dirColor =
     metric.direction === "up"
-      ? "text-up bg-up/8"
+      ? "text-up bg-positive-soft"
       : metric.direction === "down"
-        ? "text-down bg-down/8"
-        : "text-muted bg-muted/8";
+        ? "text-down bg-negative-soft"
+        : "text-muted bg-surface-2";
   const gradient = ACCENT_GRADIENT[metric.id] ?? "from-sky-500 to-cyan-400";
 
   // Animate value change
@@ -78,53 +78,64 @@ export function KpiCard({ metric, interactive = false }: { metric: KpiMetric; in
   return (
     <div
       className={cn(
-        "card-enter glow-border group relative overflow-hidden rounded-xl border border-border",
-        "bg-surface h-full",
-        "min-h-[96px] p-3.5 sm:min-h-[116px] sm:p-4",
+        "card-enter glow-border group relative overflow-hidden rounded-[14px] border border-border",
+        "bg-surface h-full flex flex-col",
+        "min-h-[104px] p-3.5 sm:min-h-[128px] sm:p-4",
         "transition-all duration-300",
         interactive &&
-          "cursor-pointer hover:border-accent/30 hover:shadow-card-hover hover:-translate-y-0.5",
+          "cursor-pointer hover:border-accent/35 hover:shadow-card-hover hover:-translate-y-0.5",
       )}
     >
       {/* Top accent line */}
       <div
         className={cn(
-          "absolute right-0 top-0 h-[2px] w-full rounded-t-xl bg-gradient-to-l opacity-60",
+          "absolute inset-x-0 top-0 h-[2px] bg-gradient-to-l opacity-70",
           gradient,
         )}
       />
 
-      <span className="text-[10px] font-semibold tracking-wide text-muted leading-none uppercase">{t(`kpi.${metric.id}`)}</span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[10px] font-semibold uppercase leading-none tracking-[.12em] text-muted">
+          {t(`kpi.${metric.id}`)}
+        </span>
+        <span
+          className="shrink-0 rounded-md border border-border/70 bg-surface-2/70 px-1.5 py-[3px] font-mono text-[9px] font-medium text-muted-light"
+          dir="ltr"
+        >
+          {metric.unit}
+        </span>
+      </div>
 
-      <div className="mt-3 flex items-baseline gap-1.5">
+      <div className="mt-3 flex min-w-0 items-baseline gap-1.5">
         <span
           className={cn(
-            "font-mono text-xl font-black tabular-nums text-ink leading-none transition-all duration-300",
-            flash && "count-flash"
+            "font-mono text-[17px] font-black tabular-nums text-ink leading-none transition-all duration-300 sm:text-[26px]",
+            "max-w-full overflow-hidden whitespace-nowrap",
+            flash && "count-flash",
           )}
           dir="ltr"
         >
           {formatNumber(metric.value)}
         </span>
-        <span className="text-[9px] text-muted/50 leading-none font-medium">{metric.unit}</span>
       </div>
 
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-2.5 flex items-center justify-between gap-2">
         <span
           className={cn(
-            "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-mono font-bold",
+            "inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-[10px] font-mono font-bold",
             dirColor,
           )}
+          dir="ltr"
         >
-          <DirIcon className="h-2.5 w-2.5" />
+          <DirIcon className="h-3 w-3" />
           {formatSignedPct(metric.changePct)}
         </span>
       </div>
 
       {metric.bestBid != null && metric.bestAsk != null && (
-        <div className="mt-1.5 flex items-center gap-2 text-[9px] text-muted/70 font-mono" dir="ltr">
+        <div className="mt-1 flex items-center gap-2 text-[9px] text-muted/80 font-mono" dir="ltr">
           <span>Bid {formatNumber(metric.bestBid)}</span>
-          <span className="text-muted/30">·</span>
+          <span className="text-muted/40">·</span>
           <span>Ask {formatNumber(metric.bestAsk)}</span>
         </div>
       )}

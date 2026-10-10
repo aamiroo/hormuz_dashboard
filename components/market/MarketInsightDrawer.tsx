@@ -57,7 +57,7 @@ export function MarketInsightDrawer({ metric, series, risk, onClose }: Props) {
   })) : [];
   const up = metric.direction === "up";
 
-  return <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[3px]" onMouseDown={onClose}>
+  return <div className="fixed inset-0 z-[75] bg-black/40 backdrop-blur-[3px]" onMouseDown={onClose}>
     <aside className="market-drawer" dir={locale === "fa" ? "rtl" : "ltr"} onMouseDown={(e) => e.stopPropagation()}>
       <div className="flex items-start justify-between gap-4 border-b border-border/50 pb-4">
         <div><div className="flex items-center gap-2 text-xs text-muted"><ChartNoAxesCombined className="h-4 w-4 text-accent" /> {t("market.insight")}</div><h2 className="mt-2 text-xl font-bold text-ink">{t(`kpi.${metric.id}`)}</h2><div className="mt-1 flex items-baseline gap-2"><span className="font-mono text-3xl font-bold text-ink" dir="ltr">{formatNumber(metric.value)}</span><span className="text-xs text-muted">{metric.unit}</span></div></div>

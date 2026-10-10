@@ -44,41 +44,38 @@ export function StatusTicker() {
   const riskLevel = risk.level;
 
   return (
-    <div className="status-ticker" data-export-ignore="true">
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-bg to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-bg to-transparent" />
-
-      <div className="flex flex-wrap items-center gap-2 px-3 sm:flex-nowrap sm:gap-4 sm:px-4">
+    <div className="status-ticker" data-export-ignore="true" dir={dir}>
+      <div className="flex flex-wrap items-center gap-2 px-3 sm:flex-nowrap sm:gap-4 sm:px-5">
         {/* Services row */}
-        <div className="service-row flex items-center gap-1.5 shrink-0 sm:gap-4">
+        <div className="service-row flex items-center gap-3 shrink-0 sm:gap-5">
           {services.map((s) => (
             <div
               key={s.key}
-              className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10px] sm:text-[11px]"
+              className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10.5px]"
             >
               <Dot stale={s.stale} ok={s.ok} />
-              <span className="font-medium text-muted/80">
+              <span className="font-semibold text-muted">
                 {s.key === "WS" ? "WS" : t(s.key)}
               </span>
-              <span className="service-time font-mono text-muted" dir="ltr">
+              <span className="service-time font-mono text-[10px] text-muted-light" dir="ltr">
                 {fmtTime(s.ts, locale)}
               </span>
             </div>
           ))}
         </div>
 
-        <span className="mx-1.5 h-4 w-px shrink-0 bg-border/50 sm:mx-2 hidden sm:inline-block" />
+        <span className="mx-1 h-4 w-px shrink-0 bg-border sm:mx-2 hidden sm:inline-block" />
 
         {/* Live kpi scrolling strip */}
         <div className="ticker-marquee-wrapper">
           <div className="ticker-marquee">
             {[...kpiItems, ...kpiItems].map((k, i) => (
               <span key={i} className="inline-flex items-center gap-1 whitespace-nowrap px-3">
-                <span className="text-muted/70 text-[10px]">{k.label}</span>
+                <span className="text-muted text-[10.5px]">{k.label}</span>
                 <span className="font-mono text-[11px] font-semibold text-ink tabular-nums" dir="ltr">
                   {k.value}
                 </span>
-                <span className="text-muted/50 text-[9px]">{k.unit}</span>
+                <span className="text-muted-light text-[9.5px]">{k.unit}</span>
                 <span
                   className={cn(
                     "font-mono text-[10px] font-bold",
@@ -93,25 +90,25 @@ export function StatusTicker() {
           </div>
         </div>
 
-        <span className="mx-1.5 h-4 w-px shrink-0 bg-border/50 sm:mx-2 hidden sm:inline-block" />
+        <span className="mx-1 h-4 w-px shrink-0 bg-border sm:mx-2 hidden sm:inline-block" />
 
         {/* Risk badge */}
-        <div className="risk-badge flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 text-[10px] sm:text-[11px]">
-          <span className="text-[10px] text-muted/70">{t("status.risk")}</span>
+        <div className="risk-badge flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-[10.5px]">
+          <span className="font-semibold text-muted">{t("status.risk")}</span>
           <span
             className={cn(
-              "rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums",
+              "rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ring-1 ring-inset",
               riskScore <= 40
-                ? "bg-up/10 text-up"
+                ? "bg-positive-soft text-up ring-positive/25"
                 : riskScore <= 70
-                  ? "bg-oil/10 text-oil"
-                  : "bg-down/10 text-down",
+                  ? "bg-warning-soft text-oil ring-oil/25"
+                  : "bg-negative-soft text-down ring-negative/25",
             )}
             dir="ltr"
           >
             {riskScore}
           </span>
-          <span className="text-[9px] text-muted/50">{riskLevel}</span>
+          <span className="text-[9.5px] text-muted-light">{riskLevel}</span>
         </div>
       </div>
     </div>

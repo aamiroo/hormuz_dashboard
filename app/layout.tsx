@@ -22,6 +22,22 @@ export const metadata: Metadata = {
   description: "پایش لحظه‌ای بازار انرژی و تحولات ژئوپلیتیک تنگه هرمز",
 };
 
+/** Applies the saved theme + locale before first paint (no flash of wrong theme/dir). */
+const bootstrap = `
+try {
+  var t = localStorage.getItem("hormuz-theme");
+  var dark = t === "dark" || (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  var l = localStorage.getItem("hormuz-locale");
+  if (l === "en" || l === "fa") {
+    document.documentElement.dir = l === "en" ? "ltr" : "rtl";
+    document.documentElement.lang = l;
+  }
+} catch (e) {
+  document.documentElement.dataset.theme = "dark";
+}
+`;
+
 export default function RootLayout({
   children,
 }: {
@@ -33,6 +49,9 @@ export default function RootLayout({
       dir="rtl"
       className={`${vazirmatn.variable} ${plexMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
+      </head>
       <body className="bg-bg font-sans text-ink antialiased">
         <QueryProvider><DashboardLiveProvider>{children}</DashboardLiveProvider></QueryProvider>
       </body>

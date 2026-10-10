@@ -8,6 +8,19 @@ export type Dir = "rtl" | "ltr";
 const T = {
   /* ── Header ── */
   "header.subtitle": { fa: "مرکز پایش بازار، کشتیرانی و ریسک ژئوپلیتیک تنگه هرمز", en: "Strait of Hormuz — Market, Shipping & Geopolitical Risk" },
+  "header.critical": { fa: "اخبار بحرانی", en: "Critical alerts" },
+
+  /* ── Navigation rail ── */
+  "sidebar.nav": { fa: "ناوبری داشبورد", en: "Dashboard navigation" },
+  "sidebar.system": { fa: "وضعیت سامانه", en: "System Status" },
+  "sidebar.fleet": { fa: "ترکیب ناوگان", en: "Fleet Composition" },
+  "sidebar.close": { fa: "بستن منو", en: "Close menu" },
+  "nav.overview": { fa: "نمای کلی بازار", en: "Market Overview" },
+  "nav.map": { fa: "نقشه زنده", en: "Live Map" },
+  "nav.risk": { fa: "شاخص ریسک", en: "Risk Index" },
+  "nav.market": { fa: "نمودار بازار", en: "Market Chart" },
+  "nav.intel": { fa: "فید اخبار", en: "News Feed" },
+  "nav.knowledge": { fa: "دروازه خلیج فارس", en: "Gulf Gateway" },
 
   /* ── Stat tiles ── */
   "stat.criticalNews": { fa: "اخبار بحرانی", en: "Critical News" },
@@ -19,6 +32,7 @@ const T = {
   /* ── Map ── */
   "map.liveView": { fa: "تصویر زنده دریایی", en: "Live Maritime View" },
   "map.hormuz": { fa: "نقشه تنگه هرمز", en: "Strait of Hormuz Map" },
+  "map.vessels": { fa: "شناور", en: "Vessels" },
   "map.zoomHint": { fa: "زوم + کلیک روی شناورها", en: "Zoom + Click vessels" },
   "map.all": { fa: "همه", en: "All" },
   "map.tanker": { fa: "نفتکش", en: "Tanker" },

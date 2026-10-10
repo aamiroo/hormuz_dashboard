@@ -108,35 +108,41 @@ const DIGIT_MAP: Record<string, string> = {};
 for (let i = 0; i < PERSIAN_DIGITS.length; i++) DIGIT_MAP[PERSIAN_DIGITS[i]!] = String(i);
 for (let i = 0; i < ARABIC_DIGITS.length; i++) DIGIT_MAP[ARABIC_DIGITS[i]!] = String(i);
 
+
 export async function fetchEstjtGold18k(): Promise<number> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const res = await fetch(ESTJT_URL, {
-      headers: { "User-Agent": IRPRICES_USER_AGENT, "Accept-Language": "fa,en-US;q=0.9,en;q=0.8" },
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`estjt.ir HTTP ${res.status}`);
-    const html = await res.text();
-    const label = "طلا ۱۸ عیار";
-    const idx = html.indexOf(label);
-    if (idx === -1) throw new Error("Could not find طلا ۱۸ عیار label on estjt.ir page");
-    const window = html.slice(idx, idx + 300);
-    const match = window.slice(label.length).match(/[\d۰-۹٠-٩,٬]{4,}/);
-    if (!match) throw new Error("Found label but could not parse price near it on estjt.ir");
-    const normalized = match[0]
-      .split("")
-      .map((ch) => DIGIT_MAP[ch] ?? ch)
-      .join("")
-      .replace(/[,٬]/g, "");
-    const price = parseInt(normalized, 10);
-    if (!Number.isFinite(price) || price <= 0) throw new Error(`Could not convert estjt.ir parsed value to int: ${match[0]}`);
-    return price;
-  } finally {
-    clearTimeout(timer);
+  const json = await fetchJson<{
+    success?: boolean;
+    data?: {
+      IRG18?: { value?: number | string };
+    };
+  }>(
+    "https://www.estjt.ir/wp-admin/admin-ajax.php",
+    {
+      method: "POST",
+      headers: {
+        "User-Agent": IRPRICES_USER_AGENT,
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "Accept": "application/json",
+      },
+      body: "action=tablotala_timer",
+    },
+  );
+
+  const raw = json.data?.IRG18?.value;
+  const price = typeof raw === "string" ? Number(raw) : raw;
+
+  if (
+    !json.success ||
+    typeof price !== "number" ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
+    throw new Error("Invalid IRG18 price from estjt.ir");
   }
+
+  return price;
 }
+
 
 interface YahooChartResponse {
   chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; previousClose?: number }; timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> };
@@ -236,15 +242,9 @@ export async function fetchMarketData(trafficCount = 0) {
     kpis.push(metric("gold", "طلای جهانی", gold.current, "$/oz", gold.changePct, gold.points.map((p) => p.value), "Yahoo Finance"));
   }
 
-  // Gold 18K — priority: estjt.ir (direct Iranian scrap) > Tindex > Gold+FX calculation
-  if (estjtGold) {
+  // Gold 18K — official Tehran Gold Union only.
+  if (estjtGold !== null) {
     kpis.push(metric("gold_18k", "طلای ۱۸ عیار", estjtGold, "تومان/گرم", 0, [], "estjt.ir"));
-  } else if (tindexGold18k) {
-    kpis.push(metric("gold_18k", "طلای ۱۸ عیار", tindexGold18k.price, "تومان/گرم", tindexGold18k.changePct, tindexGold18k.sparkline, "Tindex"));
-  } else if (gold && fx) {
-    const gold18kTomanPerGram = safeVal((gold.current / 31.1034768) * (fx.rate / 10) * (18 / 24), 0);
-    const gold18kChange = gold.changePct;
-    kpis.push(metric("gold_18k", "طلای ۱۸ عیار", gold18kTomanPerGram, "تومان/گرم", gold18kChange, gold.points.map((p) => safeVal((p.value / 31.1034768) * ((fx.rate || 1) / 10) * (18 / 24), 0)), "Gold + FX"));
   }
 
   // Bitcoin — CoinGecko (real-time + 30d history)

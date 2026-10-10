@@ -302,14 +302,21 @@ export const HormuzMap = forwardRef<
   return (
     <div
       className={cn(
-        "relative h-full w-full overflow-hidden rounded-xl border border-border",
+        "relative h-full w-full overflow-hidden",
         className
       )}
     >
       <MapControls layers={activeLayers} onToggle={toggleLayer} />
       <MapLegend layers={activeLayers} />
-      <div className="map-ctrl absolute right-3 top-3 z-20 flex flex-wrap items-center gap-1 rounded-xl border border-white/15 bg-[#0a0d1e]/75 p-1.5 text-white shadow-lg backdrop-blur-xl" dir={dir}>
-        <span className="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold"><Ship className="h-3.5 w-3.5 text-accent" /> {vesselGeoJson.features.length}</span>
+      <div className="map-hud map-ctrl absolute right-3 top-3 z-20 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1 rounded-xl p-1.5" dir={dir}>
+        <span className="flex items-center gap-1.5 rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[10px] font-semibold tracking-wider" dir="ltr">
+          <span className={cn("live-dot", data?.vessels.stale && "bg-oil")} />
+          AIS · {data?.vessels.stale ? t("map.stale") : t("map.live")}
+        </span>
+        <span className="h-4 w-px bg-white/15" />
+        <span className="flex items-center gap-1.5 px-1.5 py-1 text-[11px] font-semibold">
+          <Ship className="h-3.5 w-3.5" style={{ color: "#5cb8da" }} /> {vesselGeoJson.features.length}
+        </span>
         <span className="h-4 w-px bg-white/15" />
         {([
           ["all", "map.all"],
@@ -324,23 +331,13 @@ export const HormuzMap = forwardRef<
             <button
               key={value}
               onClick={() => setFilter(value)}
-              className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[11px] font-medium transition-all duration-150",
-                isActive
-                  ? "bg-cyan-400/90 text-slate-900 shadow-sm"
-                  : "bg-white/5 text-white/70 hover:bg-white/15 hover:text-white",
-              )}
+              className={cn("map-filter", isActive && "is-active")}
             >
               {t(key)}
-              <span className={cn("ml-1 text-[9px]", isActive ? "text-slate-700" : "text-white/40")}>
-                {typeCounts[value]}
-              </span>
+              <span className="count">{typeCounts[value]}</span>
             </button>
           );
         })}
-      </div>
-      <div className="absolute left-3 top-12 z-20 rounded-lg border border-white/10 bg-black/60 px-2.5 py-1.5 text-[10px] text-white shadow-lg backdrop-blur-md" dir="ltr">
-        <div className="flex items-center gap-1.5"><span className="live-dot" /> AIS · {data?.vessels.stale ? t("map.stale") : t("map.live")}</div>
       </div>
       <Map
         ref={mapRef}
@@ -567,7 +564,7 @@ export const HormuzMap = forwardRef<
           >
             <div
               className="p-1 text-xs"
-              dir="rtl"
+              dir={dir}
             >
               <p className="font-semibold text-ink">
                 {selectedVessel.properties.name}
@@ -598,30 +595,32 @@ export const HormuzMap = forwardRef<
       </Map>
 
       {selectedVessel && !isLoading && (
-        <div className="absolute bottom-3 right-3 z-10 w-[90vw] max-w-[280px] sm:w-[260px] rounded-2xl border border-white/15 bg-[#0a0d1e]/85 backdrop-blur-xl p-3.5 text-white shadow-2xl safe-bottom" dir="rtl">
+        <div className="map-hud absolute bottom-3 right-3 z-20 w-[90vw] max-w-[288px] sm:w-[268px] rounded-xl p-3.5 safe-bottom" dir={dir}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-sm font-bold">{selectedVessel.properties.name}</p>
-              <p className="mt-0.5 text-[10px] text-white/50">MMSI {selectedVessel.properties.mmsi}</p>
+              <p className="text-[13px] font-bold leading-snug">{selectedVessel.properties.name}</p>
+              <p className="mt-0.5 font-mono text-[10px] text-white/45" dir="ltr">MMSI {selectedVessel.properties.mmsi}</p>
             </div>
-            <button className="rounded-md p-1 hover:bg-white/10" onClick={() => setSelectedVessel(null)}>
+            <button className="rounded-md p-1 text-white/60 transition hover:bg-white/10 hover:text-white" onClick={() => setSelectedVessel(null)}>
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
-            <span className="text-white/60">{t("map.speed")} <b className="font-mono text-white">{selectedVessel.properties.speedKnots.toFixed(1)} kn</b></span>
-            <span className="text-white/60">{t("map.course")} <b className="font-mono text-white">{Math.round(selectedVessel.properties.courseDeg ?? 0)}°</b></span>
-            <span className="text-white/60">{t("map.vesselType")} <b className="text-white">{selectedVessel.properties.vesselType}</b></span>
-            <span className="text-white/60">{t("map.heading")} <b className="font-mono text-white">{Math.round(selectedVessel.properties.headingDeg)}°</b></span>
+            <span className="text-white/55">{t("map.speed")} <b className="font-mono text-white" dir="ltr">{selectedVessel.properties.speedKnots.toFixed(1)} kn</b></span>
+            <span className="text-white/55">{t("map.course")} <b className="font-mono text-white" dir="ltr">{Math.round(selectedVessel.properties.courseDeg ?? 0)}°</b></span>
+            <span className="text-white/55">{t("map.vesselType")} <b className="text-white">{selectedVessel.properties.vesselType}</b></span>
+            <span className="text-white/55">{t("map.heading")} <b className="font-mono text-white" dir="ltr">{Math.round(selectedVessel.properties.headingDeg)}°</b></span>
           </div>
-          {selectedVessel.properties.destination && <p className="mt-2.5 text-[11px] text-white/60">{t("map.destination")} <b className="text-white">{selectedVessel.properties.destination}</b></p>}
-          {selectedVessel.properties.updatedAt && <p className="mt-1.5 text-[10px] text-white/35">{t("map.updatedAt")} {new Date(selectedVessel.properties.updatedAt).toLocaleTimeString(locale === "fa" ? "fa-IR" : "en-US")}</p>}
+          {selectedVessel.properties.destination && <p className="mt-2.5 text-[11px] text-white/55">{t("map.destination")} <b className="text-white">{selectedVessel.properties.destination}</b></p>}
+          {selectedVessel.properties.updatedAt && <p className="mt-1.5 text-[10px] text-white/35" dir={dir}>{t("map.updatedAt")} {new Date(selectedVessel.properties.updatedAt).toLocaleTimeString(locale === "fa" ? "fa-IR" : "en-US")}</p>}
         </div>
       )}
 
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-surface/80 text-sm text-muted backdrop-blur-md">
-          {t("map.loading")}
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[rgba(6,9,15,.7)] text-sm text-white/80 backdrop-blur-md">
+          <span className="flex items-center gap-2">
+            <span className="live-dot" /> {t("map.loading")}
+          </span>
         </div>
       )}
     </div>
