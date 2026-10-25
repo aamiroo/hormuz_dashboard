@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { faIR } from "date-fns/locale";
+import { faIR, enUS } from "date-fns/locale";
 import { KpiGrid } from "@/components/kpi/KpiGrid";
 import { HormuzMap, type HormuzMapHandle } from "@/components/map/HormuzMap";
 import { VolatilityChart } from "@/components/chart/VolatilityChart";
@@ -30,7 +30,7 @@ import { MarketInsightDrawer } from "@/components/market/MarketInsightDrawer";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { KnowledgeSection } from "@/components/knowledge/KnowledgeSection";
 import { SectionReveal } from "@/components/providers/SectionRevealProvider";
-import { LocaleProvider, useLocale, type Locale } from "@/lib/i18n";
+import { LocaleProvider, useLocale, type Dir, type Locale } from "@/lib/i18n";
 import type { KpiMetric, NewsItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -264,7 +264,7 @@ function DashboardPage() {
 }
 
 function CriticalNewsModal({ items, onClose, locale, dir, t }: {
-  items: NewsItem[]; onClose: () => void; locale: "fa" | "en"; dir: string; t: (key: string) => string;
+  items: NewsItem[]; onClose: () => void; locale: Locale; dir: Dir; t: (key: string) => string;
 }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -298,6 +298,7 @@ function CriticalNewsModal({ items, onClose, locale, dir, t }: {
               href={item.url}
               target="_blank"
               rel="noreferrer"
+              dir={dir}
               className="group block rounded-xl border border-border bg-surface-2/60 p-3.5 transition hover:border-negative/35 hover:bg-negative/[.05]"
             >
               <div className="flex items-start gap-3">
@@ -309,10 +310,10 @@ function CriticalNewsModal({ items, onClose, locale, dir, t }: {
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-muted">
                     <span>{item.sourceFa}</span>
                     <span className="text-border">·</span>
-                    <span>{item.category ?? "News"}</span>
+                    <span dir="ltr">{item.category ?? "News"}</span>
                     <span className="text-border">·</span>
-                    <span className="font-mono" dir="ltr">
-                      {formatDistanceToNow(new Date(item.publishedAt), { addSuffix: true, locale: faIR })}
+                    <span className="font-mono">
+                      {formatDistanceToNow(new Date(item.publishedAt), { addSuffix: true, locale: locale === "fa" ? faIR : enUS })}
                     </span>
                   </div>
                 </div>

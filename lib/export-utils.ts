@@ -2,6 +2,10 @@ import { domToPng } from "modern-screenshot";
 
 const SOURCE_LABEL = "منبع: داشبورد پایش تنگه هرمز — داده‌ها نمایشی/تخمینی";
 
+/** Browsers cap a canvas around 16384px per side and ~268MP in area. */
+const MAX_SIDE = 16000;
+const MAX_AREA = 240_000_000;
+
 /** Draws a semi-transparent watermark strip (date + source) onto a dataURL image. */
 export async function watermarkImage(dataUrl: string): Promise<string> {
   const img = new Image();
@@ -50,85 +54,52 @@ export async function exportMapImage(dataUrl: string) {
   downloadDataUrl(watermarked, `hormuz-map-${Date.now()}.png`);
 }
 
-/**
- * Resolve all CSS custom properties on the live element tree, then inline
- * them so the off-screen clone renders correctly without a stylesheet.
- */
-function inlineAllCssVars(root: HTMLElement) {
-  // Collect every --custom-property from :root / html[data-theme] stylesheets
-  const allVars = new Set<string>();
-  try {
-    for (const sheet of document.styleSheets) {
-      for (const rule of (sheet.cssRules ?? [])) {
-        if (rule instanceof CSSStyleRule) {
-          for (let i = 0; i < rule.style.length; i++) {
-            const prop = rule.style.item(i);
-            if (prop && prop.startsWith("--")) allVars.add(prop);
-          }
-        }
-      }
-    }
-  } catch { /* cross-origin sheet – skip */ }
+function exportScale(width: number, height: number) {
+  const bySide = Math.min(MAX_SIDE / width, MAX_SIDE / height);
+  const byArea = Math.sqrt(MAX_AREA / (width * height));
+  return Math.max(0.5, Math.min(2, bySide, byArea));
+}
 
-  const tree = [root, ...root.querySelectorAll<HTMLElement>("*")];
-  for (const el of tree) {
-    const cs = getComputedStyle(el);
-    for (const v of allVars) {
-      const val = cs.getPropertyValue(v).trim();
-      if (val) el.style.setProperty(v, val);
-    }
-    // Resolve computed background + color for elements that rely on
-    // inherited / translucent values
-    const bg = cs.backgroundColor;
-    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") {
-      el.style.backgroundColor = bg;
-    }
-    const c = cs.color;
-    if (c) el.style.color = c;
-    const bc = cs.borderColor;
-    if (bc && bc !== "rgb(0, 0, 0)") el.style.borderColor = bc;
-  }
+/** rAF is throttled to never-fire in a background tab, so cap the settle wait. */
+function nextPaint() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+    setTimeout(resolve, 300);
+  });
 }
 
 /**
- * Exports the full dashboard DOM node as a high-res PNG.
- * Uses modern-screenshot rather than html2canvas: html2canvas frequently
- * renders WebGL canvases (our MapLibre map) as blank because it doesn't
- * read the GL drawing buffer — modern-screenshot handles this correctly.
+ * Exports the whole dashboard node as a PNG.
+ *
+ * Captured from the live tree, not a manual clone: `cloneNode()` copies canvas
+ * elements empty, which blanked out the MapLibre map, and the off-screen clone
+ * re-resolved every sticky/fixed rail against the viewport instead of the page.
+ * `data-export-capture` freezes scroll-dependent styling (reveal opacity, the
+ * sidebar rail, marquees) so sections the user never scrolled to still render.
  */
 export async function exportDashboardImage(node: HTMLElement) {
   const isDark = document.documentElement.dataset.theme === "dark";
 
-  // Deep-clone the node so we can inline vars without mutating the live DOM
-  const clone = node.cloneNode(true) as HTMLElement;
-
-  // Give clone explicit dimensions so the renderer doesn't collapse it
-  const rect = node.getBoundingClientRect();
-  clone.style.position = "fixed";
-  clone.style.top = "-9999px";
-  clone.style.left = "-9999px";
-  clone.style.width = `${rect.width}px`;
-  clone.style.maxWidth = `${rect.width}px`;
-  clone.style.height = `${node.scrollHeight}px`;
-  clone.style.zIndex = "-1";
-  clone.style.overflow = "hidden";
-  clone.style.margin = "0";
-  clone.style.padding = node.style.padding || "";
-
-  document.body.appendChild(clone);
-
-  // Inline AFTER appending so getComputedStyle picks up stylesheet vars
+  document.documentElement.dataset.exportCapture = "1";
   try {
-    inlineAllCssVars(clone);
+    await document.fonts.ready;
+    await nextPaint();
 
-    const dataUrl = await domToPng(clone, {
-      scale: 2,
+    const rect = node.getBoundingClientRect();
+    const width = Math.ceil(rect.width);
+    const height = Math.max(Math.ceil(rect.height), node.scrollHeight);
+
+    const dataUrl = await domToPng(node, {
+      width,
+      height,
+      scale: exportScale(width, height),
       backgroundColor: isDark ? "#0b1120" : "#f0f4f8",
       filter: (el) => !(el instanceof HTMLElement && el.dataset.exportIgnore === "true"),
     });
+
     const watermarked = await watermarkImage(dataUrl);
     downloadDataUrl(watermarked, `hormuz-dashboard-${Date.now()}.png`);
   } finally {
-    document.body.removeChild(clone);
+    delete document.documentElement.dataset.exportCapture;
   }
 }

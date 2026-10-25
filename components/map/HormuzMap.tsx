@@ -49,7 +49,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { MapControls, MapLegend } from "./MapControls";
-import { SHIPPING_ROUTES, PORTS, TERMINALS, RISK_ZONES } from "./mapLayers";
+import { SHIPPING_ROUTES, PORTS, TERMINALS, RISK_ZONES, MAP_LAYER_DEFS } from "./mapLayers";
 
 const SEVERITY_ICON: Record<
   RegionEvent["severity"],
@@ -96,13 +96,10 @@ export const HormuzMap = forwardRef<
   const [filter, setFilter] = useState<"all" | "tanker" | "cargo" | "passenger" | "fishing" | "military">("all");
   const [darkTheme, setDarkTheme] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>({
-    heatmap: true,
-    routes: true,
-    ports: true,
-    terminals: true,
-    riskZones: true,
-  });
+  // Overlay layers start off; the vessel base layer is always drawn.
+  const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>(
+    () => Object.fromEntries(MAP_LAYER_DEFS.map((d) => [d.id, false])),
+  );
 
   const toggleLayer = useCallback((id: string) => {
     setActiveLayers((prev) => ({ ...prev, [id]: !prev[id] }));

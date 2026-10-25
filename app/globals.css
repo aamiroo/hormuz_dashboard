@@ -1198,3 +1198,26 @@ html[data-theme="light"] .knowledge-tab--active { color: #fff; }
   .section-reveal { opacity: 1 !important; transform: none !important; }
   .knowledge-overlay, .knowledge-modal, .market-drawer { transition: none !important; animation: none !important; }
 }
+
+/* ═══ Image export capture mode — html[data-export-capture="1"] ═══ */
+html[data-export-capture="1"] .app-shell *,
+html[data-export-capture="1"] .app-shell *::before,
+html[data-export-capture="1"] .app-shell *::after {
+  animation: none !important;
+  transition: none !important;
+}
+/* Reveal-on-scroll is viewport driven, so unvisited sections would land blank */
+html[data-export-capture="1"] .section-reveal { opacity: 1 !important; transform: none !important; }
+
+@media (min-width: 1280px) {
+  html[data-export-capture="1"] .app-sidebar {
+    position: static;
+    align-self: stretch;
+    height: auto;
+    overflow: hidden;
+  }
+}
+@media (max-width: 1279.98px) {
+  /* Off-canvas drawer: fixed + translated would land on top of the content */
+  html[data-export-capture="1"] .app-sidebar { display: none; }
+}
