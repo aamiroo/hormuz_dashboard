@@ -140,7 +140,7 @@ function DashboardPage() {
                 <BellRing className="h-3.5 w-3.5" /> {criticalItems.length}
               </button>
             )}
-            <ExportButtons targetRef={dashboardRef} />
+            <ExportButtons mapRef={mapRef} dashboardRef={dashboardRef} />
             <ThemeToggle />
             <button
               onClick={() => setLocale(locale === "fa" ? "en" : "fa")}
@@ -270,7 +270,7 @@ function CriticalNewsModal({ items, onClose, locale, dir, t }: {
   items: NewsItem[]; onClose: () => void; locale: Locale; dir: Dir; t: (key: string) => string;
 }) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div className="modal-card" onClick={(e) => e.stopPropagation()} dir={dir}>
         <div className="modal-head">
           <div className="flex items-center gap-3">
