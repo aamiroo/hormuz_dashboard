@@ -44,11 +44,17 @@ interface RiskPoint {
 /** Animates number from previous value to new value using requestAnimationFrame */
 function AnimatedNumber({ value }: { value: number }) {
   const [display, setDisplay] = useState(value);
-  const ref = useRef({ prev: value, current: value });
+  const animRef = useRef<number | null>(null);
+  const prevRef = useRef(value);
+  // Cancel any pending animation frame before starting a new one
   useEffect(() => {
-    const { prev } = ref.current;
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
+  }, []);
+  useEffect(() => {
+    const prev = prevRef.current;
     if (prev === value) return;
-    ref.current.prev = value;
+    prevRef.current = value;
+    animRef.current && cancelAnimationFrame(animRef.current);
     const start = performance.now();
     const duration = 500;
     const animate = (now: number) => {
@@ -56,9 +62,9 @@ function AnimatedNumber({ value }: { value: number }) {
       const progress = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
       setDisplay(Math.round(prev + (value - prev) * eased));
-      if (progress < 1) requestAnimationFrame(animate);
+      if (progress < 1) animRef.current = requestAnimationFrame(animate);
     };
-    requestAnimationFrame(animate);
+    animRef.current = requestAnimationFrame(animate);
   }, [value]);
   return <>{display}</>;
 }
