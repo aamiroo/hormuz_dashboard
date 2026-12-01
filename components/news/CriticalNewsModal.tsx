@@ -67,10 +67,13 @@ export function CriticalNewsModal({ open, items, onClose }: CriticalNewsModalPro
                     <span>•</span>
                     {item.lang && <span className={`rounded px-1 py-0.5 text-[8px] font-semibold ${item.lang === "fa" ? "bg-strait/10 text-strait" : "bg-oil/10 text-oil"}`}>{item.lang === "fa" ? "FA" : "EN"}</span>}
                     <span className="font-mono" dir="ltr">
-                      {formatDistanceToNow(new Date(item.publishedAt), {
-                        addSuffix: true,
-                        locale: faIR,
-                      })}
+                      {item.publishedAt && item.publishedAt !== "0001-01-01T00:00:00.000Z"
+                        ? formatDistanceToNow(new Date(item.publishedAt), {
+                            addSuffix: true,
+                            locale: faIR,
+                          })
+                        : "—"
+                      }
                     </span>
                   </div>
                 </div>

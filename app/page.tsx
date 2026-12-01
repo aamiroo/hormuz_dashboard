@@ -313,10 +313,13 @@ function CriticalNewsModal({ items, onClose, locale, dir, t }: {
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-muted">
                     <span>{item.sourceFa}</span>
                     <span className="text-border">·</span>
-                    <span dir="ltr">{item.category ?? "News"}</span>
+                    <span>{item.category ?? "News"}</span>
                     <span className="text-border">·</span>
                     <span className="font-mono">
-                      {formatDistanceToNow(new Date(item.publishedAt), { addSuffix: true, locale: locale === "fa" ? faIR : enUS })}
+                      {item.publishedAt && item.publishedAt !== "0001-01-01T00:00:00.000Z"
+                        ? formatDistanceToNow(new Date(item.publishedAt), { addSuffix: true, locale: locale === "fa" ? faIR : enUS })
+                        : "—"
+                      }
                     </span>
                   </div>
                 </div>
