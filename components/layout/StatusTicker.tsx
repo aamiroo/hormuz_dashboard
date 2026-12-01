@@ -17,7 +17,15 @@ function Dot({ stale, ok }: { stale: boolean; ok: boolean }) {
 
 function fmtTime(iso?: string, locale: "fa" | "en" = "fa") {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  // Use Intl.DateTimeFormat with explicit locale to avoid SSR mismatch
+  try {
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return "—";
+  }
 }
 
 export function StatusTicker() {

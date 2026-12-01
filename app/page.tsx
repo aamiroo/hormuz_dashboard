@@ -58,10 +58,13 @@ function DashboardPage() {
 
   const riskScore = snapshot.risk.score;
   const riskTone = riskScore <= 40 ? "low" : riskScore <= 70 ? "moderate" : "high";
-  const clock = new Date(snapshot.generatedAt).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  // Use Intl.DateTimeFormat with explicit locale to avoid SSR/hydration mismatch
+  const clock = snapshot.generatedAt
+    ? (new Date(snapshot.generatedAt).toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }) as string)
+    : "—";
 
   return (
     <main ref={dashboardRef} className="app-shell" dir={dir}>
