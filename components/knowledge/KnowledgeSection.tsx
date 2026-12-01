@@ -34,9 +34,11 @@ const cache: Record<string, string> = {};
 async function fetchMd(key: string): Promise<string> {
   if (cache[key]) return cache[key];
   const res = await fetch(`/note/${key}.md`);
+  if (!res.ok) throw new Error(`Failed to fetch markdown: ${res.status}`);
   const text = await res.text();
-  cache[key] = md(text);
-  return cache[key];
+  const html = md(text);
+  cache[key] = html;
+  return html;
 }
 
 type TabId = "tange" | "khalig";
@@ -67,6 +69,7 @@ export function KnowledgeSection() {
   }, []);
 
   useEffect(() => {
+    // Clear cache when locale changes so next fetch uses correct language
     Object.keys(cache).forEach((k) => delete cache[k]);
     setContent("");
   }, [locale]);
@@ -82,7 +85,7 @@ export function KnowledgeSection() {
     if (!animOpen) return;
     setLoading(true);
     fetchMd(mdKey).then((h) => { setContent(h); setLoading(false); });
-  }, [mdKey, animOpen]);
+  }, [mdKey, animOpen, locale]);
 
   useEffect(() => {
     if (!animOpen) return;
