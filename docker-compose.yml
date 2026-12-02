@@ -1,0 +1,39 @@
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: localhost/hormuz-dashboard:latest
+    container_name: hormuz-dashboard
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      BIND_HOST: 0.0.0.0
+      PORT: "3000"
+      DATA_MODE: live
+    # Existing runtime config (secrets stay out of the image and Compose file).
+    # Optional so a fresh clone without .env.local still starts.
+    env_file:
+      - path: .env.local
+        required: false
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))\""
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    stop_grace_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - dashboard
+
+networks:
+  dashboard:
+    driver: bridge
