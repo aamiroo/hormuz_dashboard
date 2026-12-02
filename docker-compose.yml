@@ -18,6 +18,7 @@ services:
     env_file:
       - path: .env.local
         required: false
+    # Healthcheck matches Dockerfile HEALTHCHECK; use CMD-SHELL single string for Podman Compose compatibility.
     healthcheck:
       test:
         - CMD-SHELL
@@ -26,7 +27,6 @@ services:
       timeout: 5s
       start_period: 40s
       retries: 3
-    stop_grace_period: 15s
     security_opt:
       - no-new-privileges:true
     cap_drop:

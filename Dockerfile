@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# node:26.13.1-alpine3.24 (official, pinned by digest)
-ARG NODE_IMAGE=node:26.13.1-alpine3.24@sha256:a90bda2938f2b57112d94ee2e3722c5346efca76e4a034042b5223197567a16c
+# node:26-alpine (official, Node 26 Alpine)
+ARG NODE_IMAGE=node:26-alpine
 
 # ── deps: install the full dependency tree (for build) ──────────────────
 FROM ${NODE_IMAGE} AS deps
@@ -23,7 +23,7 @@ RUN npm run build \
 FROM ${NODE_IMAGE} AS prod-deps
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 # ── runner: minimal runtime, non-root ───────────────────────────────────
