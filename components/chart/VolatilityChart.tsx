@@ -62,12 +62,16 @@ export function VolatilityChart() {
     return <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />;
   }
 
-  if (isError || !data || !points.length) {
+  if (isError) {
     return (
       <div className="flex h-[200px] sm:h-[290px] items-center justify-center rounded-xl border border-down/30 bg-down/5 text-sm text-down">
         {t("chart.noData")}
       </div>
     );
+  }
+
+  if (!data || !points.length) {
+    return <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />;
   }
 
   const WINDOWS = [

@@ -6,6 +6,7 @@ import type { DashboardMessage, DashboardSnapshot } from "@/lib/types";
 interface LiveContextValue {
   snapshot: DashboardSnapshot;
   connected: boolean;
+  hasSnapshot: boolean;
   send: (msg: Record<string, unknown>) => void;
 }
 
@@ -21,11 +22,12 @@ const initialSnapshot: DashboardSnapshot = {
   generatedAt: new Date(0).toISOString(),
 };
 
-const LiveContext = createContext<LiveContextValue>({ snapshot: initialSnapshot, connected: false, send: () => {} });
+const LiveContext = createContext<LiveContextValue>({ snapshot: initialSnapshot, connected: false, hasSnapshot: false, send: () => {} });
 
 export function DashboardLiveProvider({ children }: { children: React.ReactNode }) {
   const [snapshot, setSnapshot] = useState<DashboardSnapshot>(initialSnapshot);
   const [connected, setConnected] = useState(false);
+  const [hasSnapshot, setHasSnapshot] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<number>(1000);
   const timerRef = useRef<number | null>(null);
@@ -48,6 +50,7 @@ export function DashboardLiveProvider({ children }: { children: React.ReactNode 
       socket.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data) as DashboardMessage;
+          setHasSnapshot(true);
           setSnapshot((current) => {
             switch (message.type) {
               case "snapshot":
@@ -106,7 +109,7 @@ export function DashboardLiveProvider({ children }: { children: React.ReactNode 
     };
   }, []);
 
-  const value = useMemo(() => ({ snapshot, connected, send }), [snapshot, connected, send]);
+  const value = useMemo(() => ({ snapshot, connected, hasSnapshot, send }), [snapshot, connected, hasSnapshot, send]);
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
 
