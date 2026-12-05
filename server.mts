@@ -670,6 +670,23 @@ async function refreshNews(attempt = 0) {
 }
 
 async function main() {
+  let marketInFlight = false;
+  const runMarketRefresh = async () => {
+    if (marketInFlight) return;
+    marketInFlight = true;
+    try { await refreshMarket(); } finally { marketInFlight = false; }
+  };
+  let newsInFlight = false;
+  const runNewsRefresh = async () => {
+    if (newsInFlight) return;
+    newsInFlight = true;
+    try { await refreshNews(); } finally { newsInFlight = false; }
+  };
+
+  // Start initial market/news fetches early (store is initialized at module load).
+  void runMarketRefresh();
+  void runNewsRefresh();
+
   await app.prepare();
   const server = http.createServer((req, res) => {
     const path = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`).pathname;
@@ -751,10 +768,9 @@ async function main() {
   });
 
   // Start AIS ingest – connects when client sends viewport bbox.
-  await Promise.allSettled([refreshMarket(), refreshNews()]);
   startAisIngest();
-  setInterval(() => void refreshMarket(), Number(process.env.MARKET_REFRESH_MS ?? 30_000));
-  setInterval(() => void refreshNews(), Number(process.env.NEWS_REFRESH_MS ?? 60_000));
+  setInterval(() => void runMarketRefresh(), Number(process.env.MARKET_REFRESH_MS ?? 30_000));
+  setInterval(() => void runNewsRefresh(), Number(process.env.NEWS_REFRESH_MS ?? 60_000));
   setInterval(() => {
     try {
       const statusMsg = JSON.stringify({ type: "status.update", data: getDashboardSnapshot().status });
