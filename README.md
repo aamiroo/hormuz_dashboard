@@ -12,7 +12,7 @@ Real-time operational view of energy markets, shipping traffic, and geopolitical
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-06b6d4?logo=tailwindcss)
 ![MapLibre](https://img.shields.io/badge/MapLibre-6.3-333?logo=maplibre)
 ![Node.js](https://img.shields.io/badge/Node.js-22.7%2B-339933?logo=node.js)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-GPL--3.0-blue)
 
 </div>
 
@@ -362,4 +362,6 @@ npm test             # Node test runner
 
 ## License
 
-MIT License
+Hormuz Dashboard is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+
+See the [LICENSE](LICENSE) file for details.
