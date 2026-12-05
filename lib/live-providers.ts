@@ -81,23 +81,59 @@ interface NobitexUsdtResult {
   lastTradeToman: number;
 }
 
-export async function fetchNobitexUsdt(): Promise<NobitexUsdtResult> {
-  const json = await fetchJson<NobitexOrderbook>(NOBITEX_URL, {
-    headers: { "User-Agent": IRPRICES_USER_AGENT },
-  });
+interface NobitexMarketStats {
+  status?: string;
+  stats?: Record<string, { bestSell?: string; bestBuy?: string; latest?: string }>;
+}
+
+// The v3 orderbook route is blocked/deprecated on some networks (HTTP 403),
+// so fall back to the market stats endpoint, which returns Rial strings.
+async function fetchNobitexUsdtFromStats(): Promise<NobitexUsdtResult> {
+  const json = await fetchJson<NobitexMarketStats>(
+    "https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls",
+    { headers: { "User-Agent": IRPRICES_USER_AGENT } },
+  );
   if (json.status !== "ok") throw new Error(`Nobitex returned error status: ${json.status}`);
-  const bestAsk = json.asks?.[0]?.[0];
-  const bestBid = json.bids?.[0]?.[0];
-  const lastTrade = json.lastTradePrice;
-  if (bestAsk == null || bestBid == null || lastTrade == null) {
-    throw new Error("Nobitex response missing asks/bids/lastTradePrice");
+  const stat = json.stats?.["usdt-rls"];
+  const bestAsk = Number(stat?.bestSell);
+  const bestBid = Number(stat?.bestBuy);
+  const lastTrade = Number(stat?.latest);
+  if (![bestAsk, bestBid, lastTrade].every((n) => Number.isFinite(n) && n > 0)) {
+    throw new Error("Nobitex stats response missing bestSell/bestBuy/latest");
   }
-  // Nobitex quotes in Rial (IRT). Divide by 10 for Toman.
   return {
     bestAskToman: bestAsk / 10,
     bestBidToman: bestBid / 10,
     lastTradeToman: lastTrade / 10,
   };
+}
+
+export async function fetchNobitexUsdt(): Promise<NobitexUsdtResult> {
+  try {
+    const json = await fetchJson<NobitexOrderbook>(NOBITEX_URL, {
+      headers: { "User-Agent": IRPRICES_USER_AGENT },
+    });
+    if (json.status !== "ok") throw new Error(`Nobitex returned error status: ${json.status}`);
+    const bestAsk = json.asks?.[0]?.[0];
+    const bestBid = json.bids?.[0]?.[0];
+    const lastTrade = json.lastTradePrice;
+    if (bestAsk == null || bestBid == null || lastTrade == null) {
+      throw new Error("Nobitex response missing asks/bids/lastTradePrice");
+    }
+    // Nobitex quotes in Rial (IRT). Divide by 10 for Toman.
+    return {
+      bestAskToman: bestAsk / 10,
+      bestBidToman: bestBid / 10,
+      lastTradeToman: lastTrade / 10,
+    };
+  } catch (orderbookError) {
+    try {
+      return await fetchNobitexUsdtFromStats();
+    } catch {
+      // Preserve the orderbook error so callers/tests see the original cause.
+      throw orderbookError;
+    }
+  }
 }
 
 // ── estjt.ir (Gold 18K / طلا ۱۸ عیار from Iranian gold price site) ──
@@ -109,38 +145,72 @@ for (let i = 0; i < PERSIAN_DIGITS.length; i++) DIGIT_MAP[PERSIAN_DIGITS[i]!] = 
 for (let i = 0; i < ARABIC_DIGITS.length; i++) DIGIT_MAP[ARABIC_DIGITS[i]!] = String(i);
 
 
-export async function fetchEstjtGold18k(): Promise<number> {
-  const json = await fetchJson<{
-    success?: boolean;
-    data?: {
-      IRG18?: { value?: number | string };
-    };
-  }>(
-    "https://www.estjt.ir/wp-admin/admin-ajax.php",
-    {
-      method: "POST",
-      headers: {
-        "User-Agent": IRPRICES_USER_AGENT,
-        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        "Accept": "application/json",
-      },
-      body: "action=tablotala_timer",
-    },
-  );
-
-  const raw = json.data?.IRG18?.value;
-  const price = typeof raw === "string" ? Number(raw) : raw;
-
-  if (
-    !json.success ||
-    typeof price !== "number" ||
-    !Number.isFinite(price) ||
-    price <= 0
-  ) {
-    throw new Error("Invalid IRG18 price from estjt.ir");
+async function fetchEstjtGold18kFromHtml(): Promise<number> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const res = await fetch(ESTJT_URL, {
+      headers: { "User-Agent": IRPRICES_USER_AGENT, "Accept-Language": "fa,en-US;q=0.9,en;q=0.8" },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`estjt.ir HTTP ${res.status}`);
+    const html = await res.text();
+    const label = "طلا ۱۸ عیار";
+    const idx = html.indexOf(label);
+    if (idx === -1) throw new Error("Could not find طلا ۱۸ عیار label on estjt.ir page");
+    const window = html.slice(idx, idx + 300);
+    const match = window.slice(label.length).match(/[\d۰-۹٠-٩,٬]{4,}/);
+    if (!match) throw new Error("Found label but could not parse price near it on estjt.ir");
+    const normalized = match[0]
+      .split("")
+      .map((ch) => DIGIT_MAP[ch] ?? ch)
+      .join("")
+      .replace(/[,٬]/g, "");
+    const price = parseInt(normalized, 10);
+    if (!Number.isFinite(price) || price <= 0) throw new Error(`Could not convert estjt.ir parsed value to int: ${match[0]}`);
+    return price;
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  return price;
+export async function fetchEstjtGold18k(): Promise<number> {
+  try {
+    const json = await fetchJson<{
+      success?: boolean;
+      data?: {
+        IRG18?: { value?: number | string };
+      };
+    }>(
+      "https://www.estjt.ir/wp-admin/admin-ajax.php",
+      {
+        method: "POST",
+        headers: {
+          "User-Agent": IRPRICES_USER_AGENT,
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "Accept": "application/json",
+        },
+        body: "action=tablotala_timer",
+      },
+    );
+
+    const raw = json.data?.IRG18?.value;
+    const price = typeof raw === "string" ? Number(raw) : raw;
+
+    if (
+      !json.success ||
+      typeof price !== "number" ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
+      throw new Error("Invalid IRG18 price from estjt.ir");
+    }
+
+    return price;
+  } catch {
+    return fetchEstjtGold18kFromHtml();
+  }
 }
 
 
@@ -218,6 +288,9 @@ export async function fetchMarketData(trafficCount = 0) {
   const gold  = goldResult.status === "fulfilled" ? goldResult.value : null;
   const dxy   = dxyResult.status === "fulfilled" ? dxyResult.value : null;
   const nobitex = nobitexResult.status === "fulfilled" ? nobitexResult.value : null;
+  if (nobitexResult.status === "rejected") {
+    console.warn("[Nobitex] USDT/IRT failed:", (nobitexResult.reason as Error)?.message ?? nobitexResult.reason);
+  }
   const estjtGold = estjtResult.status === "fulfilled" ? estjtResult.value : null;
 
 // Bitcoin historical data from CoinGecko (30-day)
