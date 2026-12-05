@@ -238,8 +238,6 @@ Limits and behavior:
 | `AISSTREAM_API_KEY` | -- | AISStream key; AIS is disabled without it |
 | `NEWS_RSS_FEEDS` | Default feed list | Comma-separated RSS feed URLs |
 
-Some additional keys in `.env.example` are reserved for optional or legacy modules and are not used by the current live dashboard path.
-
 ---
 
 ## Project Structure
