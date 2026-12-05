@@ -505,84 +505,92 @@ function classifyNews(title: string): { category: NewsItem["category"]; importan
   return { category, importance: critical ? "critical" : high ? "high" : "medium" };
 }
 
+async function fetchGdeltNews(): Promise<NewsItem[]> {
+  const gdelt = await fetchJson<{
+    articles?: Array<{
+      url?: string;
+      title?: string;
+      seendate?: string;
+      domain?: string;
+    }>;
+  }>(GDELT_URL);
+
+  const items: NewsItem[] = [];
+  for (const item of gdelt.articles ?? []) {
+    if (!item.url || !item.title) continue;
+    const { category, importance } = classifyNews(item.title);
+    const rawDate = item.seendate ?? "";
+    const parsed = rawDate
+      ? new Date(rawDate.replace(/^(\d{4})(\d{2})(\d{2})/, "$1-$2-$3").replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3"))
+      : new Date();
+    items.push({
+      id: item.url,
+      titleFa: item.title,
+      titleEn: item.title,
+      lang: "en" as const,
+      sourceFa: item.domain ?? "GDELT",
+      url: item.url,
+      publishedAt: Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString(),
+      category,
+      importance,
+    });
+  }
+  return items;
+}
+
+async function fetchRssFeed(feed: string): Promise<NewsItem[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetch(feed, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; HormuzDashboard/1.0)",
+        Accept: "application/rss+xml, application/xml, text/xml, */*",
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) return [];
+    const xml = await response.text();
+    const isFa = /hl=fa|ceid=IR|irna\.ir|mehrnews\.com|isna\.ir/i.test(feed);
+    const items: NewsItem[] = [];
+    for (const item of parseXmlItems(xml)) {
+      const publishedAt = new Date(item.pubDate || Date.now());
+      if (Number.isNaN(publishedAt.getTime())) continue;
+      const { category, importance } = classifyNews(item.title);
+      items.push({
+        id: `${item.link}|${item.pubDate}`,
+        titleFa: isFa ? item.title : item.title,
+        titleEn: !isFa ? item.title : undefined,
+        lang: isFa ? "fa" as const : "en" as const,
+        sourceFa: item.source,
+        url: item.link,
+        publishedAt: publishedAt.toISOString(),
+        category,
+        importance,
+      });
+    }
+    return items;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchNews(): Promise<NewsItem[]> {
   const feeds = (process.env.NEWS_RSS_FEEDS || DEFAULT_NEWS_FEEDS.join(","))
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean);
 
+  // Fetch GDELT and all RSS feeds concurrently. Each source is isolated.
+  const settled = await Promise.allSettled([
+    fetchGdeltNews(),
+    ...feeds.map((feed) => fetchRssFeed(feed)),
+  ]);
+
   const all: NewsItem[] = [];
-
-  // GDELT first: it is a broad, current aggregation and gives us a useful
-  // fallback even when an RSS publisher is slow or blocks server-side fetches.
-  try {
-    const gdelt = await fetchJson<{
-      articles?: Array<{
-        url?: string;
-        title?: string;
-        seendate?: string;
-        domain?: string;
-      }>;
-    }>(GDELT_URL);
-
-    for (const item of gdelt.articles ?? []) {
-      if (!item.url || !item.title) continue;
-      const { category, importance } = classifyNews(item.title);
-      const rawDate = item.seendate ?? "";
-      const parsed = rawDate
-        ? new Date(rawDate.replace(/^(\d{4})(\d{2})(\d{2})/, "$1-$2-$3").replace(/(\d{2})(\d{2})(\d{2})$/, "$1:$2:$3"))
-        : new Date();
-      all.push({
-        id: item.url,
-        titleFa: item.title,
-        titleEn: item.title,
-        lang: "en" as const,
-        sourceFa: item.domain ?? "GDELT",
-        url: item.url,
-        publishedAt: Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString(),
-        category,
-        importance,
-      });
-    }
-  } catch {
-    // Continue with RSS providers.
-  }
-
-  for (const feed of feeds) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10_000);
-      const response = await fetch(feed, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; HormuzDashboard/1.0)",
-          Accept: "application/rss+xml, application/xml, text/xml, */*",
-        },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!response.ok) continue;
-      const xml = await response.text();
-      const isFa = /hl=fa|ceid=IR|irna\.ir|mehrnews\.com|isna\.ir/i.test(feed);
-      for (const item of parseXmlItems(xml)) {
-        const publishedAt = new Date(item.pubDate || Date.now());
-        if (Number.isNaN(publishedAt.getTime())) continue;
-        const { category, importance } = classifyNews(item.title);
-        all.push({
-          id: `${item.link}|${item.pubDate}`,
-          titleFa: isFa ? item.title : item.title,
-          titleEn: !isFa ? item.title : undefined,
-          lang: isFa ? "fa" as const : "en" as const,
-          sourceFa: item.source,
-          url: item.link,
-          publishedAt: publishedAt.toISOString(),
-          category,
-          importance,
-        });
-      }
-    } catch {
-      // Continue with other sources.
-    }
+  for (const result of settled) {
+    if (result.status === "fulfilled") all.push(...result.value);
   }
 
   // Never let an old cached article masquerade as current intelligence.
