@@ -24,7 +24,7 @@ import {
   updateStatus,
   updateVessels,
 } from "./lib/live-store.ts";
-import type { NewsItem, RegionEvent, VesselFeature } from "./lib/types.ts";
+import type { KpiMetric, NewsItem, PricePoint, RegionEvent, VesselFeature } from "./lib/types.ts";
 import type { Duplex } from "node:stream";
 
 const dev = process.env.NODE_ENV !== "production";
@@ -524,14 +524,73 @@ function startAisIngest() {
   console.log("[AIS-PIPELINE] Ready – waiting for client bbox to connect AISStream");
 }
 
+const KPI_ORDER = ["brent", "gold", "gold_18k", "btc", "usdt_irt", "dxy", "hormuz_traffic"] as const;
+const KPI_ORDER_INDEX = new Map<string, number>(KPI_ORDER.map((id, i) => [id, i]));
+
+function mergeKpis(existing: KpiMetric[], incoming: KpiMetric[]): KpiMetric[] {
+  const byId = new Map(existing.map((k) => [k.id, k]));
+  for (const k of incoming) byId.set(k.id, k);
+  return [...byId.values()].sort((a, b) => {
+    const ai = KPI_ORDER_INDEX.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+    const bi = KPI_ORDER_INDEX.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+    return ai - bi;
+  });
+}
+
+function mergePriceSeries(existing: PricePoint[], incoming: PricePoint[], incomingKpiIds: Set<string>): PricePoint[] {
+  if (incoming.length === 0) return existing;
+  if (existing.length === 0) return incoming;
+  // If lengths differ or a column is missing in this partial, preserve previously known values.
+  const maxLen = Math.max(existing.length, incoming.length);
+  const incomingHasBtcSeries = incomingKpiIds.has("btc") && incoming.some((p) => typeof p.btc === "number" && p.btc !== 0);
+  return Array.from({ length: Math.min(maxLen, 288) }, (_, i) => {
+    const inc = incoming[Math.min(i, incoming.length - 1)];
+    const prev = existing[Math.min(i, existing.length - 1)];
+    return {
+      t: inc?.t ?? prev?.t ?? new Date().toISOString(),
+      brent: incomingKpiIds.has("brent") ? (inc?.brent ?? prev?.brent ?? 0) : (prev?.brent ?? inc?.brent ?? 0),
+      gold: incomingKpiIds.has("gold") ? (inc?.gold ?? prev?.gold ?? 0) : (prev?.gold ?? inc?.gold ?? 0),
+      btc: incomingHasBtcSeries ? (inc?.btc ?? prev?.btc ?? 0) : (prev?.btc ?? inc?.btc ?? 0),
+      dxy: incomingKpiIds.has("dxy") ? (inc?.dxy ?? prev?.dxy ?? 0) : (prev?.dxy ?? inc?.dxy ?? 0),
+    } satisfies PricePoint;
+  });
+}
+
 async function refreshMarket(attempt = 0) {
   try {
+    const startedAt = Date.now();
+    console.log("[MARKET-PERF] refresh_market_start");
     const trafficCount = getDashboardSnapshot().vessels.meta.count;
-    const market = await fetchMarketData(trafficCount);
-    updateKpis(market.kpis, market.priceSeries);
-    const snap = getDashboardSnapshot();
-    updateRisk(calculateRisk({ kpis: market.kpis, vessels: snap.vessels, news: snap.news }));
-    updateStatus({ ...snap.status, market: "LIVE", risk: "LIVE", updatedAt: new Date().toISOString() });
+    let broadcastCount = 0;
+
+    const market = await fetchMarketData(trafficCount, (partial) => {
+      const snap = getDashboardSnapshot();
+      const kpis = mergeKpis(snap.kpis, partial.kpis);
+      const series = mergePriceSeries(snap.priceSeries, partial.priceSeries, new Set(partial.kpis.map((k) => k.id)));
+      updateKpis(kpis, series);
+      broadcastCount += 1;
+      console.log(`[MARKET-PERF] partial_broadcast #${broadcastCount} ${Date.now() - startedAt}ms kpis=${kpis.map((k) => k.id).join(",")}`);
+      updateRisk(calculateRisk({ kpis, vessels: getDashboardSnapshot().vessels, news: getDashboardSnapshot().news }));
+      const st = getDashboardSnapshot().status;
+      updateStatus({ ...st, market: "LIVE", risk: "LIVE", updatedAt: new Date().toISOString() });
+    });
+
+    // Final consistency merge. Skip extra broadcast when partials already delivered.
+    if (broadcastCount === 0) {
+      const snap = getDashboardSnapshot();
+      const kpis = mergeKpis(snap.kpis, market.kpis);
+      const series = mergePriceSeries(snap.priceSeries, market.priceSeries, new Set(market.kpis.map((k) => k.id)));
+      updateKpis(kpis, series);
+      updateRisk(calculateRisk({ kpis, vessels: getDashboardSnapshot().vessels, news: getDashboardSnapshot().news }));
+      const finalStatus = getDashboardSnapshot().status;
+      updateStatus({ ...finalStatus, market: "LIVE", risk: "LIVE", updatedAt: new Date().toISOString() });
+    } else {
+      const st = getDashboardSnapshot().status;
+      if (st.market !== "LIVE" || st.risk !== "LIVE") {
+        updateStatus({ ...st, market: "LIVE", risk: "LIVE", updatedAt: new Date().toISOString() });
+      }
+    }
+    console.log(`[MARKET-PERF] refresh_market_complete ${Date.now() - startedAt}ms broadcasts=${broadcastCount}`);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[REFRESH] market_error (attempt ${attempt + 1}):`, msg);

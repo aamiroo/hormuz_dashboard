@@ -145,9 +145,9 @@ for (let i = 0; i < PERSIAN_DIGITS.length; i++) DIGIT_MAP[PERSIAN_DIGITS[i]!] = 
 for (let i = 0; i < ARABIC_DIGITS.length; i++) DIGIT_MAP[ARABIC_DIGITS[i]!] = String(i);
 
 
-async function fetchEstjtGold18kFromHtml(): Promise<number> {
+async function fetchEstjtGold18kFromHtml(timeoutMs = 8_000): Promise<number> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(ESTJT_URL, {
       headers: { "User-Agent": IRPRICES_USER_AGENT, "Accept-Language": "fa,en-US;q=0.9,en;q=0.8" },
@@ -176,24 +176,31 @@ async function fetchEstjtGold18kFromHtml(): Promise<number> {
 }
 
 export async function fetchEstjtGold18k(): Promise<number> {
+  const primaryTimeoutMs = 8_000;
   try {
-    const json = await fetchJson<{
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), primaryTimeoutMs);
+    let json: {
       success?: boolean;
-      data?: {
-        IRG18?: { value?: number | string };
-      };
-    }>(
-      "https://www.estjt.ir/wp-admin/admin-ajax.php",
-      {
+      data?: { IRG18?: { value?: number | string } };
+    };
+    try {
+      const res = await fetch("https://www.estjt.ir/wp-admin/admin-ajax.php", {
         method: "POST",
         headers: {
           "User-Agent": IRPRICES_USER_AGENT,
           "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-          "Accept": "application/json",
+          Accept: "application/json",
         },
         body: "action=tablotala_timer",
-      },
-    );
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error(`estjt.ir HTTP ${res.status}`);
+      json = (await res.json()) as typeof json;
+    } finally {
+      clearTimeout(timer);
+    }
 
     const raw = json.data?.IRG18?.value;
     const price = typeof raw === "string" ? Number(raw) : raw;
@@ -209,7 +216,7 @@ export async function fetchEstjtGold18k(): Promise<number> {
 
     return price;
   } catch {
-    return fetchEstjtGold18kFromHtml();
+    return fetchEstjtGold18kFromHtml(8_000);
   }
 }
 
@@ -268,98 +275,123 @@ export function buildTrafficKpi(count: number, previousCount?: number): KpiMetri
   );
 }
 
-export async function fetchMarketData(trafficCount = 0) {
-  // Run Yahoo + Nobitex + estjt.ir in parallel (independent, no shared rate limits).
-  const [brentResult, goldResult, dxyResult, nobitexResult, estjtResult] = await Promise.allSettled([
-    yahooChart("BZ=F"),
-    yahooChart("GC=F"),
-    yahooChart("DX-Y.NYB"),
-    fetchNobitexUsdt(),
-    fetchEstjtGold18k(),
-  ]);
-  // Tindex calls sequential: each checks shared cooldown before firing.
-  let fx: { rate: number; changePct: number; history: number[]; source: string } | null = null;
-  let tindexGold18k: { price: number; changePct: number; sparkline: number[] } | null = null;
-  try { fx = await fetchUsdIrr(); } catch { /* fallback handled inside */ }
-  try { tindexGold18k = await fetchTindexGold18k(); } catch { /* fallback handled inside */ }
+export interface MarketData {
+  kpis: KpiMetric[];
+  priceSeries: PricePoint[];
+}
 
-  // Each provider is independent — extract what succeeded, use defaults for failures.
-  const brent = brentResult.status === "fulfilled" ? brentResult.value : null;
-  const gold  = goldResult.status === "fulfilled" ? goldResult.value : null;
-  const dxy   = dxyResult.status === "fulfilled" ? dxyResult.value : null;
-  const nobitex = nobitexResult.status === "fulfilled" ? nobitexResult.value : null;
-  if (nobitexResult.status === "rejected") {
-    console.warn("[Nobitex] USDT/IRT failed:", (nobitexResult.reason as Error)?.message ?? nobitexResult.reason);
-  }
-  const estjtGold = estjtResult.status === "fulfilled" ? estjtResult.value : null;
+export async function fetchMarketData(
+  trafficCount = 0,
+  onPartial?: (update: MarketData) => void,
+): Promise<MarketData> {
+  const startedAt = Date.now();
+  console.log("[MARKET-PERF] refresh_start");
+  let firstKpiLogged = false;
+  let firstBroadcastLogged = false;
 
-// Bitcoin historical data from CoinGecko (30-day)
+  let brent: Awaited<ReturnType<typeof yahooChart>> | null = null;
+  let gold: Awaited<ReturnType<typeof yahooChart>> | null = null;
+  let dxy: Awaited<ReturnType<typeof yahooChart>> | null = null;
+  let nobitex: NobitexUsdtResult | null = null;
+  let estjtGold: number | null = null;
+  let btcUsd = 0;
+  let btcChangePct = 0;
   let btcHistory: number[] = [];
-  let btcUsd: number = 0;
-
-  // At least one must succeed or we can't produce any KPIs.
-  if (!brent && !gold && !dxy && !nobitex && !estjtGold) {
-    throw new Error("All market providers failed — cannot build market KPIs");
-  }
+  let btcPriceOk = false;
 
   const safeVal = (v: number | null | undefined, fallback: number): number =>
     typeof v === "number" && Number.isFinite(v) ? v : fallback;
 
-  // Build KPIs for each provider that succeeded; use safe defaults for failures.
-  const kpis: KpiMetric[] = [];
+  const build = (): MarketData => {
+    const kpis: KpiMetric[] = [];
+    if (brent) kpis.push(metric("brent", "نفت برنت", brent.current, "$/bbl", brent.changePct, brent.points.map((p) => p.value), "Yahoo Finance"));
+    if (gold) kpis.push(metric("gold", "طلای جهانی", gold.current, "$/oz", gold.changePct, gold.points.map((p) => p.value), "Yahoo Finance"));
+    if (estjtGold !== null) kpis.push(metric("gold_18k", "طلای ۱۸ عیار", estjtGold, "تومان/گرم", 0, [], "estjt.ir"));
+    if (btcPriceOk) kpis.push(metric("btc", "بیت‌کوین", btcUsd, "$", btcChangePct, btcHistory, "CoinGecko"));
+    if (nobitex) kpis.push(metric("usdt_irt", "تتر/تومان", nobitex.lastTradeToman, "تومان", 0, [nobitex.bestBidToman, nobitex.lastTradeToman, nobitex.bestAskToman], "Nobitex", nobitex.bestAskToman, nobitex.bestBidToman));
+    if (dxy) kpis.push(metric("dxy", "شاخص دلار (DXY)", dxy.current, "index", dxy.changePct, dxy.points.map((p) => p.value), "Yahoo Finance"));
+    kpis.push(buildTrafficKpi(trafficCount));
 
-  if (brent) {
-    kpis.push(metric("brent", "نفت برنت", brent.current, "$/bbl", brent.changePct, brent.points.map((p) => p.value), "Yahoo Finance"));
-  }
-  if (gold) {
-    kpis.push(metric("gold", "طلای جهانی", gold.current, "$/oz", gold.changePct, gold.points.map((p) => p.value), "Yahoo Finance"));
-  }
+    const brentPts = brent?.points ?? [];
+    const goldPts = gold?.points ?? [];
+    const dxyPts = dxy?.points ?? [];
+    const maxLen = Math.max(brentPts.length, goldPts.length, dxyPts.length, btcHistory.length, 0);
+    const points: PricePoint[] = maxLen === 0 ? [] : Array.from({ length: Math.min(maxLen, 288) }, (_, i) => {
+      const bIdx = Math.min(i, brentPts.length - 1);
+      const gIdx = Math.min(i, goldPts.length - 1);
+      const dIdx = Math.min(i, dxyPts.length - 1);
+      return {
+        t: brentPts[bIdx]?.t ?? goldPts[gIdx]?.t ?? dxyPts[dIdx]?.t ?? new Date().toISOString(),
+        brent: safeVal(brentPts[bIdx]?.value, brent?.current ?? 0),
+        gold: safeVal(goldPts[gIdx]?.value, gold?.current ?? 0),
+        btc: safeVal(btcHistory[Math.min(i, btcHistory.length - 1)], 0),
+        dxy: safeVal(dxyPts[dIdx]?.value, dxy?.current ?? 0),
+      } satisfies PricePoint;
+    });
 
-  // Gold 18K — official Tehran Gold Union only.
-  if (estjtGold !== null) {
-    kpis.push(metric("gold_18k", "طلای ۱۸ عیار", estjtGold, "تومان/گرم", 0, [], "estjt.ir"));
-  }
+    return { kpis, priceSeries: points };
+  };
 
-  // Bitcoin — CoinGecko (real-time + 30d history)
-  try {
-    const btcData = await fetchCoinGeckoBtc();
-    btcUsd = btcData.price;
-    btcHistory = btcData.history;
-    kpis.push(metric("btc", "بیت‌کوین", btcUsd, "$", btcData.changePct, btcHistory, "CoinGecko"));
-  } catch (e) {
-    console.warn("[CoinGecko] BTC failed:", (e as Error).message);
-  }
+  const emit = (source: string) => {
+    if (!onPartial) return;
+    const snapshot = build();
+    // Only emit when we have at least one real market KPI (traffic is always present).
+    if (!snapshot.kpis.some((k) => k.id !== "hormuz_traffic")) return;
+    if (!firstBroadcastLogged) {
+      firstBroadcastLogged = true;
+      console.log(`[MARKET-PERF] first_broadcast ${Date.now() - startedAt}ms (${source})`);
+    }
+    onPartial(snapshot);
+  };
 
-  // USDT/IRT — Nobitex crypto exchange rate with bid/ask
-  if (nobitex) {
-    kpis.push(metric("usdt_irt", "تتر/تومان", nobitex.lastTradeToman, "تومان", 0, [nobitex.bestBidToman, nobitex.lastTradeToman, nobitex.bestAskToman], "Nobitex", nobitex.bestAskToman, nobitex.bestBidToman));
-  }
+  const tasks: Promise<void>[] = [];
 
-  if (dxy) {
-    kpis.push(metric("dxy", "شاخص دلار (DXY)", dxy.current, "index", dxy.changePct, dxy.points.map((p) => p.value), "Yahoo Finance"));
-  }
-  kpis.push(buildTrafficKpi(trafficCount));
+  const run = (name: string, fn: () => Promise<void>, opts?: { emit?: boolean; countsAsFirstKpi?: boolean }) => {
+    tasks.push((async () => {
+      const t0 = Date.now();
+      try {
+        await fn();
+        console.log(`[MARKET-PERF] provider_ok ${name} ${Date.now() - t0}ms`);
+        const countsAsFirstKpi = opts?.countsAsFirstKpi ?? true;
+        if (countsAsFirstKpi && !firstKpiLogged) {
+          firstKpiLogged = true;
+          console.log(`[MARKET-PERF] first_valid_kpi ${Date.now() - startedAt}ms (${name})`);
+        }
+        if (opts?.emit !== false) emit(name);
+      } catch (e) {
+        console.warn(`[MARKET-PERF] provider_fail ${name} ${Date.now() - t0}ms:`, (e as Error).message);
+      }
+    })());
+  };
 
-  // Build aligned price series — use available data, default missing to last known value.
-  const brentPts = brent?.points ?? [];
-  const goldPts = gold?.points ?? [];
-  const dxyPts = dxy?.points ?? [];
-  const maxLen = Math.max(brentPts.length, goldPts.length, dxyPts.length, btcHistory.length, 1);
+  run("yahoo-brent", async () => { brent = await yahooChart("BZ=F"); });
+  run("yahoo-gold", async () => { gold = await yahooChart("GC=F"); });
+  run("yahoo-dxy", async () => { dxy = await yahooChart("DX-Y.NYB"); });
+  run("nobitex-usdt", async () => { nobitex = await fetchNobitexUsdt(); });
+  run("estjt-gold18k", async () => { estjtGold = await fetchEstjtGold18k(); });
 
-  const points: PricePoint[] = Array.from({ length: Math.min(maxLen, 288) }, (_, i) => {
-    const bIdx = Math.min(i, brentPts.length - 1);
-    const gIdx = Math.min(i, goldPts.length - 1);
-    const dIdx = Math.min(i, dxyPts.length - 1);
-    return {
-      t: brentPts[bIdx]?.t ?? goldPts[gIdx]?.t ?? dxyPts[dIdx]?.t ?? new Date().toISOString(),
-      brent: safeVal(brentPts[bIdx]?.value, brent?.current ?? 0),
-      gold: safeVal(goldPts[gIdx]?.value, gold?.current ?? 0),
-      btc: safeVal(btcHistory[Math.min(i, btcHistory.length - 1)], 0),
-      dxy: safeVal(dxyPts[dIdx]?.value, dxy?.current ?? 0),
-    } satisfies PricePoint;
+  // Bitcoin price is independent from history: publish price ASAP, sparkline later.
+  run("coingecko-btc-price", async () => {
+    const btc = await fetchCoinGeckoBtcPrice();
+    btcUsd = btc.price;
+    btcChangePct = btc.changePct;
+    btcPriceOk = true;
   });
+  run("coingecko-btc-history", async () => {
+    btcHistory = await fetchCoinGeckoBtcHistory();
+    // Only update when price is already visible; otherwise the price emit will include history.
+    if (btcPriceOk) emit("coingecko-btc-history");
+  }, { emit: false, countsAsFirstKpi: false });
 
-  return { kpis, priceSeries: points };
+  await Promise.allSettled(tasks);
+
+  const final = build();
+  if (!final.kpis.some((k) => k.id !== "hormuz_traffic")) {
+    throw new Error("All market providers failed — cannot build market KPIs");
+  }
+
+  console.log(`[MARKET-PERF] refresh_complete ${Date.now() - startedAt}ms`);
+  return final;
 }
 
 async function fetchUsdIrr(): Promise<{ rate: number; changePct: number; history: number[]; source: string }> {
@@ -407,22 +439,21 @@ async function fetchUsdIrr(): Promise<{ rate: number; changePct: number; history
   return { rate, changePct: 0, history: [rate], source: "ExchangeRate-API (official-rate feed)" };
 }
 
-async function fetchCoinGeckoBtc(): Promise<{ price: number; changePct: number; history: number[] }> {
-  // Current price
+async function fetchCoinGeckoBtcPrice(): Promise<{ price: number; changePct: number }> {
   const priceData = await fetchJson<{ bitcoin?: { usd?: number; usd_24h_change?: number } }>(
     "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true",
   );
   const price = priceData.bitcoin?.usd;
   if (!price || !Number.isFinite(price)) throw new Error("CoinGecko BTC price missing");
+  const changePct = priceData.bitcoin?.usd_24h_change ?? 0;
+  return { price, changePct: Math.round(changePct * 100) / 100 };
+}
 
-  // 30-day market chart for sparkline
+async function fetchCoinGeckoBtcHistory(): Promise<number[]> {
   const chartData = await fetchJson<{ prices?: [number, number][] }>(
     "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=30",
   );
-  const history = (chartData.prices ?? []).map(([, v]) => Math.round(v * 100) / 100);
-  const changePct = priceData.bitcoin?.usd_24h_change ?? 0;
-
-  return { price, changePct: Math.round(changePct * 100) / 100, history };
+  return (chartData.prices ?? []).map(([, v]) => Math.round(v * 100) / 100);
 }
 
 async function fetchTindexGold18k(): Promise<{ price: number; changePct: number; sparkline: number[] } | null> {
