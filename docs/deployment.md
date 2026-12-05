@@ -1,188 +1,86 @@
-# راهنمای استقرار — Deployment Guide
+# Deployment
 
----
+## Requirements
 
-<div dir="rtl">
+- Node.js 22.7+ (required for the `--experimental-transform-types` flag used by `server.mts`)
+- npm 9+
+- Optional: Docker or Podman
+- Optional: AISStream API key for live vessel data
 
-## فارسی — راهنمای نصب و پیکربندی
-
-### پیش‌نیازها
-
-- **Node.js** 22+ (برای پشتیبانی از WebSocket بومی)
-- **npm** یا **yarn**
-- کلید API **AISStream** (اختیاری — برای داده شناورها)
-
-### نصب
+## Local Development
 
 ```bash
-# کلون کردن پروژه
-git clone <repo-url>
-cd hd
-
-# نصب وابستگی‌ها
 npm install
-```
-
-### پیکربندی (`.env.local`)
-
-ایجاد فایل `.env.local` در ریشه پروژه:
-
-```env
-# حالت داده: live یا mock
-DATA_MODE=live
-
-# پورت سرور
-PORT=3000
-
-# آدرس bind
-BIND_HOST=0.0.0.0
-
-# کلید AISStream (اختیاری — فقط برای داده شناور)
-AISSTREAM_API_KEY=your_key_here
-
-# Upstash Redis (اختیاری — برای production)
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-```
-
-### اجرای توسعه
-
-```bash
+cp .env.example .env.local
+# Edit .env.local as needed
 npm run dev
 ```
 
-سرور روی `http://localhost:3000` اجرا می‌شود. تغییرات کد به صورت hot reload اعمال می‌شوند.
+- App: `http://localhost:3000`
+- WebSocket: `ws://localhost:3000/ws/dashboard`
 
-### بیلد و اجرای تولید
+The `dev` and `start` scripts load `.env.local` via Node's `--env-file=.env.local`.
 
-```bash
-npm run build    # بیلد Next.js
-npm start        # اجرای سرور production
-```
-
-### بررسی نهایی
+## Production (Node.js)
 
 ```bash
-curl http://127.0.0.1:3000/api/health   # health check
-```
-
-پاسخ مورد انتظار:
-```json
-{
-  "status": "ok",
-  "uptime": 12345,
-  "clients": 0,
-  "vessels": 0
-}
-```
-
-### دستورات مفید
-
-| دستور | توضیح |
-|-------|-------|
-| `npm run dev` | اجرای توسعه با hot reload |
-| `npm run build` | بیلد تولید |
-| `npm start` | اجرای تولید |
-| `npm run lint` | بررسی کیفیت کد (ESLint) |
-| `npm test` | اجرای تست‌ها |
-
-### نکات امنیتی
-
-- کلیدهای API **فقط سمت سرور** نگه‌داری می‌شوند
-- مرورگر **هرگز** مستقیم به AISStream وصل نمی‌شود
-- External fetchها **timeout 12 ثانیه** دارند
-- WebSocket reconnect **exponential و محدود** است
-
-</div>
-
----
-
-<div dir="ltr">
-
-## English — Installation & Configuration
-
-### Prerequisites
-
-- **Node.js** 22+ (for native WebSocket support)
-- **npm** or **yarn**
-- **AISStream** API key (optional — for vessel data)
-
-### Installation
-
-```bash
-git clone <repo-url>
-cd hd
 npm install
+npm run build
+npm start
 ```
 
-### Configuration (`.env.local`)
+Set required environment variables in `.env.local` or your process environment.
 
-Create `.env.local` in the project root:
+## Container
 
-```env
-# Data mode: live or mock
-DATA_MODE=live
-
-# Server port
-PORT=3000
-
-# Bind address
-BIND_HOST=0.0.0.0
-
-# AISStream key (optional — for vessel data only)
-AISSTREAM_API_KEY=your_key_here
-
-# Upstash Redis (optional — for production)
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-```
-
-### Development
+Build and run with Docker:
 
 ```bash
-npm run dev
+docker build -t hormuz-dashboard .
+docker run --rm -p 3000:3000 --env-file .env.local hormuz-dashboard
 ```
 
-Server runs at `http://localhost:3000` with hot reload.
-
-### Production Build
+Or with Docker Compose:
 
 ```bash
-npm run build    # Build Next.js
-npm start        # Run production server
+docker compose up --build
 ```
 
-### Health Check
+Podman users can use `podman build` / `podman run` or `podman-compose` with the same files.
 
-```bash
-curl http://127.0.0.1:3000/api/health
-```
+The provided image uses `node:26-alpine` and runs `npm run start`.
 
-Expected response:
-```json
-{
-  "status": "ok",
-  "uptime": 12345,
-  "clients": 0,
-  "vessels": 0
-}
-```
+## Environment Configuration
 
-### Commands
+See [../.env.example](../.env.example) for supported variables.
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Development with hot reload |
-| `npm run build` | Production build |
-| `npm start` | Production server |
-| `npm run lint` | ESLint code quality check |
-| `npm test` | Run tests |
+Key variables:
 
-### Security Notes
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `BIND_HOST` | `0.0.0.0` | Bind address |
+| `PORT` | `3000` | HTTP/WebSocket port |
+| `MARKET_REFRESH_MS` | `30000` | Market refresh interval |
+| `NEWS_REFRESH_MS` | `60000` | News refresh interval |
+| `NEWS_MAX_AGE_MS` | `259200000` | Max news age |
+| `AISSTREAM_API_KEY` | empty | Enables AIS ingest |
+| `NEWS_RSS_FEEDS` | empty | Comma-separated RSS feeds override |
+| `UPSTASH_REDIS_REST_URL` | empty | Optional Redis cache URL |
+| `UPSTASH_REDIS_REST_TOKEN` | empty | Optional Redis cache token |
+| `USD_IRR_API_URL` | empty | Optional USD/IRR source |
+| `TENDIX_API_TOKEN` | empty | Optional Tindex token |
+| `ALANCHAND_API_URL` | empty | Optional Alanchand USD/IRR source |
 
-- API keys kept **server-side only**
-- Browser **never** connects directly to AISStream
-- External fetches have **12-second timeout**
-- WebSocket reconnect uses **exponential backoff**
+## Reverse Proxy / TLS
 
-</div>
+When deploying behind a reverse proxy:
+
+- Proxy HTTP to the Node.js server.
+- Forward WebSocket upgrade requests for `/ws/dashboard`.
+- Set external TLS at the proxy.
+
+## Notes
+
+- The app uses an in-memory snapshot store (single process).
+- No authentication is built into the public REST/WebSocket endpoints.
+- Do not expose secret environment values in client-side code.

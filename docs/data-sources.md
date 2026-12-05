@@ -1,174 +1,57 @@
-# منابع داده — Data Sources
+# Data Sources
 
----
+## Market Data
 
-<div dir="rtl">
+Market refreshes are coordinated by `fetchMarketData()` in `lib/live-providers.ts`.
 
-## فارسی — منابع داده
+| KPI | Source | Notes |
+|-----|--------|-------|
+| Brent crude (`brent`) | Yahoo Finance (`BZ=F`) | 5-day chart/quote data |
+| World gold (`gold`) | Yahoo Finance (`GC=F`) | 5-day chart/quote data |
+| Dollar index (`dxy`) | Yahoo Finance (`DX-Y.NYB`) | 5-day chart/quote data |
+| 18K gold (`gold_18k`) | estjt.ir | Tries JSON endpoint, falls back to HTML parsing; Persian/Arabic digits normalized |
+| USDT/IRT (`usdt_irt`) | Nobitex | Tries orderbook endpoint, falls back to market stats endpoint; values converted from Rial to Toman |
+| Bitcoin (`btc`) | CoinGecko | Current price fetched separately from 30-day history |
+| Vessel traffic (`hormuz_traffic`) | AIS vessel count | Derived from current in-memory vessel collection |
 
-### نمای کلی
+### Market Behavior
 
-تمام داده‌های داشبورد هرمز از **منابع واقعی** دریافت می‌شوند. هیچ داده ساختگی (mock) در مسیر live وجود ندارد.
+- Independent providers run concurrently.
+- Partial KPI updates can be broadcast as data becomes available.
+- A failed provider does not remove previously valid data from another provider.
+- Nobitex and estjt.ir have fallback request paths.
+- CoinGecko history is optional; BTC price can still be published if history fails.
 
-### منابع داده
+### Optional Provider Code
 
-| داده | نماد | منبع | پروتکل | به‌روزرسانی |
-|------|------|------|--------|------------|
-| نفت برنت | `BZ=F` | Yahoo Finance | HTTPS | هر 30 ثانیه |
-| طلا | `GC=F` | Yahoo Finance | HTTPS | هر 30 ثانیه |
-| شاخص دلار | `DX-Y.NYB` | Yahoo Finance | HTTPS | هر 30 ثانیه |
-| نرخ دلار/ریال | — | ExchangeRate-API | HTTPS | هر 30 ثانیه |
-| شناورها | — | AISStream.io | WebSocket | لحظه‌ای |
-| اخبار فارسی | — | IRNA, Mehr, ISNA, Google News | RSS | هر 60 ثانیه |
-| اخبار انگلیسی | — | Google News, GDELT | RSS + JSON | هر 60 ثانیه |
+`lib/live-providers.ts` also contains optional USD/IRR and Tindex helper code (`fetchUsdIrr`, `fetchTindexGold18k`) that is not part of the current `fetchMarketData()` KPI refresh path. Environment variables for those helpers are documented in `.env.example`.
 
-### Yahoo Finance
+## News
 
-```
-endpoint: https://query1.finance.yahoo.com/v8/finance/chart/{symbol}
-tickers:
-  - BZ=F       → Brent Crude Oil
-  - GC=F       → Gold Futures
-  - DX-Y.NYB   → US Dollar Index (DXY)
-timeout: 12s
-```
+News is fetched by `fetchNews()` in `lib/live-providers.ts`.
 
-داده‌ها شامل قیمت فعلی، تغییر درصدی، و تاریخچه قیمت هستند.
+| Source | Type | Notes |
+|--------|------|-------|
+| GDELT | API | Query-based news search |
+| IRNA / Mehr / ISNA | RSS | Persian sources |
+| Google News RSS | RSS | English search feeds |
 
-### AISStream
+### News Behavior
 
-```
-endpoint: wss://stream.aisstream.io/v0/stream
-protocol: WebSocket (JSON)
-auth: API key در پیام اتصال
-```
+- GDELT and RSS feeds are fetched concurrently.
+- Per-source failures are isolated.
+- RSS requests have a 10-second timeout.
+- Items are normalized, validated, deduplicated by URL, filtered by max age, sorted newest-first, and capped at 40 items.
+- Event markers are derived from high/critical news in relevant categories.
 
-- سمت سرور اتصال برقرار می‌شود
-- مرورگر viewport (bbox) را به سرور ارسال می‌کند
-- سرور فیلتر را به AISStream ارسال می‌کند
-- موقعیت شناورها (MMSI، مختصات، سرعت، سمت، نوع) دریافت می‌شود
+## AIS Vessels
 
-### RSS Feeds
+- Upstream source: AISStream WebSocket (`wss://stream.aisstream.io/v0/stream`).
+- The browser does not connect to AISStream directly.
+- The server subscribes only after receiving a valid client `ais.bbox`.
+- Position reports are normalized into `VesselFeature` records.
+- Stale vessels are evicted after 10 minutes.
 
-**فارسی:**
-| منبع | فرمت |
-|------|------|
-| ایرنا (IRNA) | RSS 2.0 |
-| مهر (Mehr News) | RSS 2.0 |
-| ایسنا (ISNA) | RSS 2.0 |
-| Google News فارسی | RSS 2.0 |
+## Risk Inputs
 
-**انگلیسی:**
-| منبع | فرمت |
-|------|------|
-| Google News | RSS 2.0 |
-| GDELT | JSON API |
-
-### GDELT Project
-
-```
-endpoint: https://api.gdeltproject.org/api/v2/doc/doc
-param: query=Strait of Hormuz OR هرمز
-format: JSON
-```
-
-GDELT اخبار ژئوپلیتیک را از سراسر جهان جمع‌آوری و دسته‌بندی می‌کند.
-
-### دسته‌بندی خودکار اخبار
-
-اخبار با regex در هر دو زبان فارسی و انگلیسی دسته‌بندی می‌شوند:
-
-| دسته | کلمات کلیدی فارسی | کلمات کلیدی انگلیسی |
-|------|-------------------|---------------------|
-| Security | نظامی، ترور، حمله، بمب | military, terror, attack, missile |
-| Geopolitics | تحریم، دیپلماسی، مذاکره | sanctions, diplomacy, nuclear |
-| Energy | نفت، گاز، اوپک، پالایشگاه | oil, gas, OPEC, refinery |
-| Shipping | کشتی، نفتکش، بندر، بارگیری | ship, tanker, port, cargo |
-| Hormuz | هرمز، تنگه، خلیج فارس | Hormuz, strait, Persian Gulf |
-
-### طبقه‌بندی اهمیت
-
-هر خبر بر اساس نوع و دسته‌بندی سطح اهمیت دریافت می‌کند:
-
-| سطح | شرط |
-|------|------|
-| `critical` | اخبار امنیتی فوری یا تحولات بزرگ Hormuz |
-| `high` | اخبار ژئوپلیتیک مهم یا تغییرات بازار |
-| `medium` | اخبار معمولی انرژی و کشتیرانی |
-| `low` | سایر اخبار |
-
-</div>
-
----
-
-<div dir="ltr">
-
-## English — Data Sources
-
-### Overview
-
-All dashboard data comes from **live sources**. No mock data exists in the live pipeline.
-
-### Data Sources
-
-| Data | Symbol | Source | Protocol | Update Interval |
-|------|--------|--------|----------|-----------------|
-| Brent Crude | `BZ=F` | Yahoo Finance | HTTPS | Every 30s |
-| Gold | `GC=F` | Yahoo Finance | HTTPS | Every 30s |
-| DXY Index | `DX-Y.NYB` | Yahoo Finance | HTTPS | Every 30s |
-| USD/IRR Rate | — | ExchangeRate-API | HTTPS | Every 30s |
-| Vessels | — | AISStream.io | WebSocket | Real-time |
-| Persian News | — | IRNA, Mehr, ISNA, Google News | RSS | Every 60s |
-| English News | — | Google News, GDELT | RSS + JSON | Every 60s |
-
-### Yahoo Finance
-
-```
-endpoint: https://query1.finance.yahoo.com/v8/finance/chart/{symbol}
-tickers:
-  - BZ=F       → Brent Crude Oil
-  - GC=F       → Gold Futures
-  - DX-Y.NYB   → US Dollar Index (DXY)
-timeout: 12s
-```
-
-### AISStream
-
-```
-endpoint: wss://stream.aisstream.io/v0/stream
-protocol: WebSocket (JSON)
-auth: API key in connection message
-```
-
-- Server-side connection only
-- Client sends viewport bbox to server
-- Server forwards filter to AISStream
-- Receives: MMSI, coordinates, speed, heading, vessel type
-
-### RSS Feeds
-
-**Persian:** IRNA, Mehr News, ISNA, Google News FA (RSS 2.0)
-**English:** Google News, GDELT (RSS 2.0 + JSON API)
-
-### GDELT Project
-
-```
-endpoint: https://api.gdeltproject.org/api/v2/doc/doc
-query: "Strait of Hormuz"
-format: JSON
-```
-
-### Auto-categorization
-
-News items are classified via regex in both Farsi and English into: Security, Geopolitics, Energy, Shipping, Hormuz.
-
-### Importance Levels
-
-| Level | Condition |
-|-------|-----------|
-| `critical` | Urgent security events or major Hormuz developments |
-| `high` | Significant geopolitical news or market shifts |
-| `medium` | Routine energy and shipping news |
-| `low` | Other news |
-
-</div>
+The risk engine consumes current KPIs, vessel count, and news items. See [risk-engine.md](risk-engine.md).

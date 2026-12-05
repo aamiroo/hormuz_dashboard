@@ -1,211 +1,130 @@
-# مرجع API و WebSocket — API Reference
+# API Reference
 
----
+## REST Endpoints
 
-<div dir="rtl">
+The custom server serves Next.js routes and the API routes below.
 
-## فارسی — REST API
+### `GET /api/health`
 
-### REST API
+Returns service health based on the current in-memory status.
 
-سرور هرمز چندین endpoint ساده REST ارائه می‌دهد:
-
-#### `GET /api/health`
-
-بررسی سلامت سرور.
+Example response:
 
 ```json
 {
-  "status": "ok",
-  "uptime": 12345,
-  "clients": 2,
-  "vessels": 140
+  "ok": true,
+  "health": "healthy",
+  "services": {
+    "market": "LIVE",
+    "ais": "OFFLINE",
+    "news": "LIVE",
+    "websocket": "CONNECTED",
+    "risk": "LIVE",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "updatedAt": "2026-01-01T00:00:00.000Z"
 }
 ```
 
-#### `GET /api/vessels`
+`health` is `healthy`, `degraded`, or `unhealthy`.
 
-دریافت آخرین snapshot شناورها و رویدادها.
+### `GET /api/prices`
+
+Returns market KPIs and price series.
+
+```json
+{
+  "kpis": {
+    "data": [],
+    "stale": false,
+    "source": "live",
+    "fetchedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "series": {
+    "data": [],
+    "stale": false,
+    "source": "live",
+    "fetchedAt": "2026-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### `GET /api/vessels`
+
+Returns vessel and event data.
 
 ```json
 {
   "vessels": {
-    "data": { "type": "FeatureCollection", "features": [...] },
-    "stale": false,
-    "source": "live",
-    "fetchedAt": "2025-01-15T12:00:00.000Z"
+    "data": {
+      "type": "FeatureCollection",
+      "features": [],
+      "meta": { "count": 0, "updatedAt": "2026-01-01T00:00:00.000Z", "source": "aisstream" }
+    },
+    "stale": true,
+    "source": "cache",
+    "fetchedAt": "2026-01-01T00:00:00.000Z"
   },
   "events": {
-    "data": [...],
+    "data": [],
     "stale": false,
     "source": "live",
-    "fetchedAt": "2025-01-15T12:00:00.000Z"
+    "fetchedAt": "2026-01-01T00:00:00.000Z"
   }
 }
 ```
 
-#### `GET /api/prices`
+### `GET /api/news`
 
-دریافت قیمت‌های بازار و KPIها.
-
-#### `GET /api/news`
-
-دریافت آخرین اخبار.
-
-### WebSocket Protocol
-
-اتصال WebSocket به همان سرور HTTP (پورت 3000) از طریق `ws://` یا `wss://`.
-
-#### پیام‌های سرور → کلاینت
-
-| نوع پیام | توضیح | داده |
-|----------|-------|------|
-| `snapshot` | ارسال کامل state پس از اتصال | `DashboardSnapshot` |
-| `price.update` | به‌روزرسانی شاخص‌های بازار | `{ kpis, priceSeries }` |
-| `vessels.update` | به‌روزرسانی شناورها | `VesselCollection` |
-| `news.new` | اخبار جدید | `NewsItem[]` |
-| `event.new` | رویدادهای ژئوپلیتیک جدید | `RegionEvent[]` |
-| `risk.update` | به‌روزرسانی شاخص ریسک | `{ risk, history }` |
-| `status.update` | وضعیت سیستم | `SystemStatus` |
-
-#### پیام کلاینت → سرور
-
-| نوع پیام | توضیح |
-|----------|-------|
-| `bbox.update` | ارسال viewport نقشه برای AISStream |
-
-### فرمت پیام‌ها
-
-**Snapshot (اتصال اولیه):**
-```json
-{
-  "type": "snapshot",
-  "data": {
-    "kpis": [...],
-    "priceSeries": [...],
-    "vessels": { "type": "FeatureCollection", "features": [...] },
-    "events": [...],
-    "news": [...],
-    "risk": { "score": 45, "level": "ELEVATED", "contributors": [...] },
-    "status": { "market": "LIVE", "ais": "LIVE", "news": "LIVE" }
-  }
-}
-```
-
-**News Update:**
-```json
-{
-  "type": "news.new",
-  "data": [
-    {
-      "id": "abc123",
-      "titleFa": "$title_farsi",
-      "titleEn": "title_english",
-      "sourceFa": "ایرنا",
-      "url": "https://...",
-      "publishedAt": "2025-01-15T12:00:00.000Z",
-      "category": "Security",
-      "importance": "high"
-    }
-  ]
-}
-```
-
-</div>
-
----
-
-<div dir="ltr">
-
-## English — REST API
-
-#### `GET /api/health`
-
-Health check endpoint.
+Returns the latest news items.
 
 ```json
 {
-  "status": "ok",
-  "uptime": 12345,
-  "clients": 2,
-  "vessels": 140
+  "data": [],
+  "stale": false,
+  "source": "live",
+  "fetchedAt": "2026-01-01T00:00:00.000Z"
 }
 ```
 
-#### `GET /api/vessels`
+## WebSocket
 
-Returns latest vessel and event snapshot.
+- Endpoint: `ws://<host>:<port>/ws/dashboard`
+- Transport: custom RFC 6455 implementation in `server.mts`
+- Initial message: full `snapshot`
+- Subsequent messages: incremental updates
+
+### Server to Client
+
+| Type | Payload | Description |
+|------|---------|-------------|
+| `snapshot` | `DashboardSnapshot` | Full current state after connection |
+| `price.update` | `{ kpis, priceSeries }` | Market KPI/series update |
+| `vessels.update` | `VesselCollection` | Vessel positions update |
+| `event.new` | `RegionEvent[]` | Event markers update |
+| `news.new` | `NewsItem[]` | News update |
+| `risk.update` | `{ risk, history }` | Risk score and history update |
+| `status.update` | `SystemStatus` | Service status update |
+
+### Client to Server
+
+| Type | Payload | Description |
+|------|---------|-------------|
+| `ais.bbox` | `{ bbox: [[south, west], [north, east]] }` | Viewport bounds for AIS subscription |
+
+Example:
 
 ```json
 {
-  "vessels": {
-    "data": { "type": "FeatureCollection", "features": [...] },
-    "stale": false,
-    "source": "live",
-    "fetchedAt": "2025-01-15T12:00:00.000Z"
-  },
-  "events": {
-    "data": [...],
-    "stale": false,
-    "source": "live",
-    "fetchedAt": "2025-01-15T12:00:00.000Z"
-  }
+  "type": "ais.bbox",
+  "bbox": [[25.0, 54.5], [27.5, 57.5]]
 }
 ```
 
-#### `GET /api/prices`
+## Limits and Behavior
 
-Returns market prices and KPIs.
-
-#### `GET /api/news`
-
-Returns latest news items.
-
-### WebSocket Protocol
-
-Connect via `ws://` or `wss://` to the same HTTP server (port 3000).
-
-#### Server → Client Messages
-
-| Message Type | Description | Payload |
-|-------------|-------------|---------|
-| `snapshot` | Full state on connect | `DashboardSnapshot` |
-| `price.update` | Market KPI update | `{ kpis, priceSeries }` |
-| `vessels.update` | Vessel positions | `VesselCollection` |
-| `news.new` | New news items | `NewsItem[]` |
-| `event.new` | Geo-political events | `RegionEvent[]` |
-| `risk.update` | Risk score update | `{ risk, history }` |
-| `status.update` | System status | `SystemStatus` |
-
-#### Client → Server Messages
-
-| Message Type | Description |
-|-------------|-------------|
-| `bbox.update` | Map viewport bbox for AISStream |
-
-### Message Formats
-
-**Snapshot (initial connection):**
-```json
-{
-  "type": "snapshot",
-  "data": {
-    "kpis": [...],
-    "priceSeries": [...],
-    "vessels": { "type": "FeatureCollection", "features": [...] },
-    "events": [...],
-    "news": [...],
-    "risk": { "score": 45, "level": "ELEVATED", "contributors": [...] },
-    "status": { "market": "LIVE", "ais": "LIVE", "news": "LIVE" }
-  }
-}
-```
-
-### Connection Behavior
-
-- **Auto-reconnect** with exponential backoff: 1s → 2s → 4s → ... → 30s max
-- **Snapshot on connect** — full state sent immediately after WebSocket handshake
-- **Incremental updates** — only changed data pushed after initial snapshot
-- **Stale vessel eviction** — vessels with no update in 10+ minutes removed automatically
-
-</div>
+- WebSocket message size limit: 1 MiB.
+- Bbox updates are rate-limited and validated (bounds, order, area, movement threshold).
+- Server sends ping frames periodically; dead connections are cleaned up.
+- Browser reconnect uses exponential backoff (1s up to 30s).
+- Vessel broadcasts are rate-limited; stale vessels are evicted after 10 minutes.
