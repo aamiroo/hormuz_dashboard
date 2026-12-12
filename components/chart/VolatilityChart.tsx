@@ -62,19 +62,32 @@ export function VolatilityChart() {
   const momentumColor = momentum === "up" ? "#10b981" : momentum === "down" ? "#ef4444" : "#94a3b8";
 
   if (isLoading) {
-    return <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />;
+    return (
+      <div className="panel h-full p-4 sm:p-5">
+        <div className="mb-3 text-[11px] text-muted">{t("chart.loading")}</div>
+        <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />
+      </div>
+    );
   }
 
   if (isError) {
     return (
-      <div className="flex h-[200px] sm:h-[290px] items-center justify-center rounded-xl border border-down/30 bg-down/5 text-sm text-down">
-        {t("chart.noData")}
+      <div className="panel h-full p-4 sm:p-5" dir="ltr">
+        <div className="flex h-[200px] sm:h-[290px] items-center justify-center rounded-xl border border-down/30 bg-down/5 text-sm text-down">
+          {t("chart.error")}
+        </div>
       </div>
     );
   }
 
   if (!data || !points.length) {
-    return <div className="h-[200px] sm:h-[290px] animate-pulse rounded-xl border border-border/30 bg-surface" />;
+    return (
+      <div className="panel h-full p-4 sm:p-5" dir="ltr">
+        <div className="flex h-[200px] sm:h-[290px] items-center justify-center rounded-xl border border-border/50 bg-surface/60 text-sm text-muted">
+          {t("chart.noData")}
+        </div>
+      </div>
+    );
   }
 
   const WINDOWS = [

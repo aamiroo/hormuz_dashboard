@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useDashboardLive } from "@/components/providers/DashboardLiveProvider";
+import { useDashboardRisk } from "@/components/providers/DashboardLiveProvider";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -70,9 +70,10 @@ function AnimatedNumber({ value }: { value: number }) {
 }
 
 export function RiskCard() {
-  const { snapshot } = useDashboardLive();
+  const { risk, riskHistory, riskStatus, hasSnapshot } = useDashboardRisk();
   const { t } = useLocale();
-  const risk = snapshot.risk;
+  const hasRiskData = risk.updatedAt !== new Date(0).toISOString();
+  const isLoading = !hasRiskData && (!hasSnapshot || riskStatus !== "DEGRADED");
   const tone = riskTone(risk.score);
   const classes = toneClass[tone];
   const [dark, setDark] = useState(false);
@@ -86,11 +87,11 @@ export function RiskCard() {
   }, []);
 
   const points = useMemo<RiskPoint[]>(() => {
-    return snapshot.riskHistory.map((p) => ({
+    return riskHistory.map((p) => ({
       date: p.t,
       score: p.score,
     }));
-  }, [snapshot.riskHistory]);
+  }, [riskHistory]);
 
   const contributors = risk.contributors
     .filter((x) => x.score > 0)
@@ -113,24 +114,28 @@ export function RiskCard() {
 
       <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-surface-2/60 p-3.5">
         <div className="flex flex-col items-center">
-          <span className={cn("font-mono text-[46px] font-black tabular-nums leading-none", classes.text)} dir="ltr">
-            <AnimatedNumber value={risk.score} />
+          <span className={cn("font-mono text-[46px] font-black tabular-nums leading-none", isLoading ? "text-muted" : classes.text)} dir="ltr">
+            {isLoading ? "—" : <AnimatedNumber value={risk.score} />}
           </span>
           <span className="mt-1.5 text-[10px] text-muted">{t("risk.outOf100")}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset", classes.soft, classes.border, classes.text)}>
-            {t(`risk.level.${risk.level}`)}
+          <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset", isLoading ? "bg-surface text-muted border-border" : cn(classes.soft, classes.border, classes.text))}>
+            {isLoading ? t("risk.waitingData") : t(`risk.level.${risk.level}`)}
           </span>
           <p className="mt-2 text-[11.5px] leading-6 text-muted">
-            {t(`risk.desc.${tone.toUpperCase()}`)}
+            {isLoading ? t("risk.waitingData") : t(`risk.desc.${tone.toUpperCase()}`)}
           </p>
         </div>
       </div>
 
       {/* Live Risk Line Chart */}
       <div className="mt-4 h-[110px] sm:h-[140px] w-full">
-        {points.length >= 2 ? (
+        {isLoading ? (
+          <div className="flex h-full items-center justify-center rounded-xl border border-border/30 bg-surface/50 text-xs text-muted">
+            {t("risk.waitingData")}
+          </div>
+        ) : points.length >= 2 ? (
           <ResponsiveContainer>
             <AreaChart data={points} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
               <defs>
@@ -206,7 +211,7 @@ export function RiskCard() {
           </div>
         ))}
         {!contributors.length && (
-          <p className="text-[11px] text-muted">{t("risk.noFactors")}</p>
+          <p className="text-[11px] text-muted">{isLoading ? t("risk.waitingData") : t("risk.noFactors")}</p>
         )}
       </div>
     </div>

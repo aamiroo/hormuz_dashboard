@@ -49,7 +49,9 @@ const T = {
   "chart.title": { fa: "نمودار تحلیلی بازار", en: "Market Analysis" },
   "chart.hint": { fa: "برای جزئیات روی KPI کلیک کنید", en: "Click KPI for details" },
   "chart.live": { fa: "زنده", en: "Live" },
-  "chart.noData": { fa: "داده زنده بازار برای نمودار در دسترس نیست.", en: "Live market data is not available for the chart." },
+  "chart.noData": { fa: "داده‌ای برای نمایش این بازه/دارایی در دسترس نیست.", en: "No data available for this range/asset." },
+  "chart.loading": { fa: "در حال دریافت داده‌های نمودار...", en: "Loading chart data..." },
+  "chart.error": { fa: "دریافت داده‌های نمودار با خطا مواجه شد.", en: "Failed to load chart data." },
 
   /* ── Risk ── */
   "risk.signals": { fa: "سیگنال‌های ریسک", en: "Risk Signals" },
@@ -64,6 +66,8 @@ const T = {
   "news.english": { fa: "English", en: "EN" },
   "news.critical": { fa: "بحرانی", en: "Critical" },
   "news.empty": { fa: "برای این فیلتر خبری دریافت نشده است.", en: "No news received for this filter." },
+  "news.loading": { fa: "در حال دریافت اخبار...", en: "Loading news..." },
+  "news.error": { fa: "دریافت اخبار با خطا مواجه شد.", en: "Failed to load news." },
   "news.stale": { fa: "فید stale است؛ آخرین داده معتبر نمایش داده می‌شود.", en: "Feed is stale; showing last valid data." },
   "news.modalTitle": { fa: "اخبار بحرانی", en: "Critical News" },
 

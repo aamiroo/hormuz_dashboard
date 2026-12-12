@@ -36,8 +36,8 @@ export function NewsFeed({ maxItems = 15 }: { maxItems?: number }) {
     return result;
   }, [data, langFilter, catFilter]);
 
-  if (isLoading) return <div className="panel p-4" dir={dir}><div className="space-y-3">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-xl bg-bg" />)}</div></div>;
-  if (isError) return <div className="rounded-2xl border border-down/30 bg-down/5 p-4 text-sm text-down" dir={dir}>{t("news.empty")}</div>;
+  if (isLoading) return <div className="panel p-4" dir={dir}><div className="mb-3 text-[11px] text-muted">{t("news.loading")}</div><div className="space-y-3">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-xl bg-bg" />)}</div></div>;
+  if (isError) return <div className="panel p-4" dir={dir}><div className="rounded-xl border border-down/30 bg-down/5 p-4 text-sm text-down">{t("news.error")}</div></div>;
 
   const faCount = (data?.data ?? []).filter((x) => x.lang === "fa").length;
   const enCount = (data?.data ?? []).filter((x) => x.lang === "en").length;

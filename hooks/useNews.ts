@@ -1,20 +1,19 @@
 "use client";
 
-import { useDashboardLive } from "@/components/providers/DashboardLiveProvider";
+import { useDashboardNews } from "@/components/providers/DashboardLiveProvider";
 
 export function useNews() {
-  const { snapshot, connected } = useDashboardLive();
-  const hasNews = snapshot.news.length > 0;
-  const isConnected = connected;
+  const { news, generatedAt, newsStatus, connected, hasSnapshot } = useDashboardNews();
+  const hasNews = news.length > 0;
 
-  // Derive loading/error from news data availability and connection
-  const isLoading = isConnected && !hasNews;
-  const isError = !isConnected || (hasNews && snapshot.news.some((n) => !n.publishedAt));
+  // Loading while waiting for first snapshot/data. If news feed is degraded and still empty, show error.
+  const isLoading = !hasNews && (!hasSnapshot || newsStatus !== "DEGRADED");
+  const isError = !hasNews && hasSnapshot && newsStatus === "DEGRADED";
 
   return {
-    data: hasNews ? { data: snapshot.news, stale: snapshot.status.news !== "LIVE", source: snapshot.status.news === "LIVE" ? "live" as const : "cache" as const, fetchedAt: snapshot.generatedAt } : undefined,
+    data: hasNews ? { data: news, stale: newsStatus !== "LIVE", source: newsStatus === "LIVE" ? "live" as const : "cache" as const, fetchedAt: generatedAt } : undefined,
     isLoading,
     isError,
-    connected: isConnected,
+    connected,
   };
 }
