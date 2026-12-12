@@ -18,6 +18,7 @@ const SERIES: Array<{ key: MarketKey; label: string; color: string; unit: string
 interface ChartPoint {
   date: string;
   value: number;
+  ts: number;
 }
 
 export function VolatilityChart() {
@@ -39,18 +40,20 @@ export function VolatilityChart() {
 
   const allPoints = useMemo<ChartPoint[]>(() => {
     return (data?.series.data ?? [])
-      .map((point) => ({
-        date: point.t,
-        value: Number(point[selected]),
-      }))
-      .filter((point) => Number.isFinite(point.value));
+      .map((point) => {
+        const value = Number(point[selected]);
+        const ts = Date.parse(point.t);
+        if (!Number.isFinite(value) || !Number.isFinite(ts)) return null;
+        return { date: point.t, value, ts };
+      })
+      .filter((point): point is ChartPoint => point !== null);
   }, [data, selected]);
 
   const points = useMemo<ChartPoint[]>(() => {
     if (!allPoints.length) return [];
-    const latest = new Date(allPoints[allPoints.length - 1]!.date).getTime();
+    const latest = allPoints[allPoints.length - 1]!.ts;
     const cutoff = latest - windowSecs * 1000;
-    return allPoints.filter((p) => new Date(p.date).getTime() >= cutoff);
+    return allPoints.filter((p) => p.ts >= cutoff);
   }, [allPoints, windowSecs]);
 
   const value = points.at(-1)?.value ?? 0;

@@ -26,7 +26,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 setWorkerUrl("/maplibre-gl-worker.mjs");
 
 import { useVessels } from "@/hooks/useVessels";
-import { useDashboardLive } from "@/components/providers/DashboardLiveProvider";
+import { useDashboardConnection } from "@/components/providers/DashboardLiveProvider";
 import { useLocale } from "@/lib/i18n";
 
 import {
@@ -88,7 +88,7 @@ export const HormuzMap = forwardRef<
   const mapRef = useRef<MapRef | null>(null);
 
   const { data, isLoading } = useVessels();
-  const { send, connected } = useDashboardLive();
+  const { send, connected } = useDashboardConnection();
   const { locale, dir, t } = useLocale();
   const bboxSentAt = useRef(0);
 

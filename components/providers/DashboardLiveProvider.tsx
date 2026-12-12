@@ -1,10 +1,56 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { DashboardMessage, DashboardSnapshot } from "@/lib/types";
+import type { DashboardMessage, DashboardSnapshot, KpiMetric, NewsItem, PricePoint, RegionEvent, RiskPoint, RiskSnapshot, SystemStatus, VesselCollection } from "@/lib/types";
 
 interface LiveContextValue {
   snapshot: DashboardSnapshot;
+  connected: boolean;
+  hasSnapshot: boolean;
+  send: (msg: Record<string, unknown>) => void;
+}
+
+interface MarketContextValue {
+  kpis: KpiMetric[];
+  priceSeries: PricePoint[];
+  generatedAt: string;
+  marketStatus: SystemStatus["market"];
+  connected: boolean;
+  hasSnapshot: boolean;
+}
+
+interface NewsContextValue {
+  news: NewsItem[];
+  generatedAt: string;
+  newsStatus: SystemStatus["news"];
+  connected: boolean;
+  hasSnapshot: boolean;
+}
+
+interface RiskContextValue {
+  risk: RiskSnapshot;
+  riskHistory: RiskPoint[];
+  riskStatus: SystemStatus["risk"];
+  connected: boolean;
+  hasSnapshot: boolean;
+}
+
+interface VesselsContextValue {
+  vessels: VesselCollection;
+  events: RegionEvent[];
+  generatedAt: string;
+  aisStatus: SystemStatus["ais"];
+  connected: boolean;
+  hasSnapshot: boolean;
+}
+
+interface StatusContextValue {
+  status: SystemStatus;
+  connected: boolean;
+  hasSnapshot: boolean;
+}
+
+interface ConnectionContextValue {
   connected: boolean;
   hasSnapshot: boolean;
   send: (msg: Record<string, unknown>) => void;
@@ -22,7 +68,20 @@ const initialSnapshot: DashboardSnapshot = {
   generatedAt: new Date(0).toISOString(),
 };
 
+const initialConnection: ConnectionContextValue = { connected: false, hasSnapshot: false, send: () => {} };
+const initialMarket: MarketContextValue = { kpis: initialSnapshot.kpis, priceSeries: initialSnapshot.priceSeries, generatedAt: initialSnapshot.generatedAt, marketStatus: initialSnapshot.status.market, connected: false, hasSnapshot: false };
+const initialNews: NewsContextValue = { news: initialSnapshot.news, generatedAt: initialSnapshot.generatedAt, newsStatus: initialSnapshot.status.news, connected: false, hasSnapshot: false };
+const initialRisk: RiskContextValue = { risk: initialSnapshot.risk, riskHistory: initialSnapshot.riskHistory, riskStatus: initialSnapshot.status.risk, connected: false, hasSnapshot: false };
+const initialVessels: VesselsContextValue = { vessels: initialSnapshot.vessels, events: initialSnapshot.events, generatedAt: initialSnapshot.generatedAt, aisStatus: initialSnapshot.status.ais, connected: false, hasSnapshot: false };
+const initialStatus: StatusContextValue = { status: initialSnapshot.status, connected: false, hasSnapshot: false };
+
 const LiveContext = createContext<LiveContextValue>({ snapshot: initialSnapshot, connected: false, hasSnapshot: false, send: () => {} });
+const ConnectionContext = createContext<ConnectionContextValue>(initialConnection);
+const MarketContext = createContext<MarketContextValue>(initialMarket);
+const NewsContext = createContext<NewsContextValue>(initialNews);
+const RiskContext = createContext<RiskContextValue>(initialRisk);
+const VesselsContext = createContext<VesselsContextValue>(initialVessels);
+const StatusContext = createContext<StatusContextValue>(initialStatus);
 
 export function DashboardLiveProvider({ children }: { children: React.ReactNode }) {
   const [snapshot, setSnapshot] = useState<DashboardSnapshot>(initialSnapshot);
@@ -110,9 +169,54 @@ export function DashboardLiveProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const value = useMemo(() => ({ snapshot, connected, hasSnapshot, send }), [snapshot, connected, hasSnapshot, send]);
-  return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
+  const connectionValue = useMemo(() => ({ connected, hasSnapshot, send }), [connected, hasSnapshot, send]);
+  const marketValue = useMemo(() => ({ kpis: snapshot.kpis, priceSeries: snapshot.priceSeries, generatedAt: snapshot.generatedAt, marketStatus: snapshot.status.market, connected, hasSnapshot }), [snapshot.kpis, snapshot.priceSeries, snapshot.generatedAt, snapshot.status.market, connected, hasSnapshot]);
+  const newsValue = useMemo(() => ({ news: snapshot.news, generatedAt: snapshot.generatedAt, newsStatus: snapshot.status.news, connected, hasSnapshot }), [snapshot.news, snapshot.generatedAt, snapshot.status.news, connected, hasSnapshot]);
+  const riskValue = useMemo(() => ({ risk: snapshot.risk, riskHistory: snapshot.riskHistory, riskStatus: snapshot.status.risk, connected, hasSnapshot }), [snapshot.risk, snapshot.riskHistory, snapshot.status.risk, connected, hasSnapshot]);
+  const vesselsValue = useMemo(() => ({ vessels: snapshot.vessels, events: snapshot.events, generatedAt: snapshot.generatedAt, aisStatus: snapshot.status.ais, connected, hasSnapshot }), [snapshot.vessels, snapshot.events, snapshot.generatedAt, snapshot.status.ais, connected, hasSnapshot]);
+  const statusValue = useMemo(() => ({ status: snapshot.status, connected, hasSnapshot }), [snapshot.status, connected, hasSnapshot]);
+
+  return (
+    <ConnectionContext.Provider value={connectionValue}>
+      <MarketContext.Provider value={marketValue}>
+        <NewsContext.Provider value={newsValue}>
+          <RiskContext.Provider value={riskValue}>
+            <VesselsContext.Provider value={vesselsValue}>
+              <StatusContext.Provider value={statusValue}>
+                <LiveContext.Provider value={value}>{children}</LiveContext.Provider>
+              </StatusContext.Provider>
+            </VesselsContext.Provider>
+          </RiskContext.Provider>
+        </NewsContext.Provider>
+      </MarketContext.Provider>
+    </ConnectionContext.Provider>
+  );
 }
 
 export function useDashboardLive() {
   return useContext(LiveContext);
+}
+
+export function useDashboardConnection() {
+  return useContext(ConnectionContext);
+}
+
+export function useDashboardMarket() {
+  return useContext(MarketContext);
+}
+
+export function useDashboardNews() {
+  return useContext(NewsContext);
+}
+
+export function useDashboardRisk() {
+  return useContext(RiskContext);
+}
+
+export function useDashboardVessels() {
+  return useContext(VesselsContext);
+}
+
+export function useDashboardStatus() {
+  return useContext(StatusContext);
 }
