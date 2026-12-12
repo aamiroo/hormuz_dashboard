@@ -1,365 +1,501 @@
 <div align="center">
 
+<img src="public/hormuz-header.jpeg" alt="Hormuz Command banner" width="100%" />
+
 # HORMUZ COMMAND
 
-### Strait of Hormuz Real-Time Dashboard
+### Real-Time Operational Dashboard for the Strait of Hormuz
 
-Real-time operational view of energy markets, shipping traffic, and geopolitical risk around the Strait of Hormuz.
+A bilingual (Farsi/English) situational dashboard that combines market signals, AIS vessel activity, curated news, and a transparent risk model into one live view.
 
-![Next.js](https://img.shields.io/badge/Next.js-16.2-black?logo=next.js)
-![React](https://img.shields.io/badge/React-19.2-61dafb?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-06b6d4?logo=tailwindcss)
-![MapLibre](https://img.shields.io/badge/MapLibre-6.3-333?logo=maplibre)
-![Node.js](https://img.shields.io/badge/Node.js-22.7%2B-339933?logo=node.js)
-![License](https://img.shields.io/badge/license-GPL--3.0-blue)
+[![Next.js](https://img.shields.io/badge/Next.js-16.2-black?logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2-61dafb?logo=react&logoColor=000)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-06b6d4?logo=tailwindcss&logoColor=fff)](https://tailwindcss.com/)
+[![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-6.3-315c72)](https://maplibre.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.7%2B-339933?logo=node.js&logoColor=fff)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
 </div>
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Capabilities](#key-capabilities)
+- [How It Works](#how-it-works)
+- [Architecture](#architecture)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Local Setup](#local-setup)
+  - [Run with Docker](#run-with-docker)
+- [Configuration](#configuration)
+- [API and WebSocket](#api-and-websocket)
+- [Risk Model](#risk-model)
+- [Data Sources and Live Behavior](#data-sources-and-live-behavior)
+- [UI, Localization, and Accessibility Notes](#ui-localization-and-accessibility-notes)
+- [Development and Quality Checks](#development-and-quality-checks)
+- [Troubleshooting](#troubleshooting)
+- [Known Limitations](#known-limitations)
+- [Documentation](#documentation)
+- [License](#license)
+
 ## Overview
 
-**Hormuz Dashboard** is a real-time operational dashboard for the Strait of Hormuz. Market data, AIS shipping positions, Persian/English news, and risk signals are collected server-side and delivered to the browser over one WebSocket connection.
+**Hormuz Command** (`hormuz-dashboard`) is a Next.js-based operational dashboard focused on the Strait of Hormuz. It aggregates market data, live vessel positions, and regional news on the server, computes a composite risk snapshot, and pushes updates to the browser over a single WebSocket connection.
 
-- The live server path does not inject generated mock data into the live snapshot.
-- The AISStream key stays server-side; the browser never connects directly to the AIS provider.
-- The UI defaults to Farsi/RTL and can switch to English/LTR.
-- The map uses MapLibre GL with vessel symbols, vessel-type filters, event markers, and optional overlays.
+The project is designed as a practical monitoring surface rather than a static report:
 
----
+- **For operators and analysts:** a single view of market movement, shipping activity, and relevant headlines.
+- **For developers:** a clear server/client split, typed shared models, and a small set of documented REST/WebSocket interfaces.
+- **For contributors:** a codebase that keeps data normalization, risk calculation, and presentation concerns separated.
 
-## Features
+### What this repository contains
 
-| Area | Description |
-|------|-------------|
-| **Interactive maritime map** | AISStream vessel positions, color-coded vessel symbols, type filters (tanker, cargo, passenger, fishing, military), vessel details popup, and event markers |
-| **Map layers** | Toggleable vessel-density heatmap, shipping routes, ports, terminals, and risk zones |
-| **Market KPIs** | Brent crude, world gold, 18K gold, Bitcoin, USDT/IRT, DXY, and vessel traffic |
-| **Market insight drawer** | Per-indicator chart with 1H/1D/1W ranges, risk impact, and a locally stored price alert |
-| **AIS traffic** | On-demand viewport subscription, exponential-backoff reconnect, stale-vessel eviction, and rate-limited broadcasts |
-| **Live news** | GDELT and RSS feeds, including Persian sources and Google News, with automatic category/importance classification and a critical-news modal |
-| **Risk engine** | Composite 0-100 score from five weighted factors, plus a bounded history chart |
-| **Knowledge gateway** | Interactive Markdown section about the Strait of Hormuz and the Persian Gulf, available in Farsi and English |
-| **Bilingual UI** | Farsi/English with RTL/LTR support, Vazirmatn and IBM Plex Mono fonts, and persisted locale selection |
-| **Dark/light theme** | System preference detection plus persisted user choice |
-| **PNG export** | Download the map canvas or the full dashboard as a PNG with a watermark |
-| **Status ticker and sidebar** | Service status, last-update times, fleet composition, section navigation, and a critical-news shortcut |
+- A custom Node.js server (`server.mts`) that serves the Next.js app, hosts the dashboard WebSocket endpoint, and runs market/news/AIS ingest loops.
+- A React 19 dashboard UI with map, KPI cards, charts, news feed, risk panels, knowledge modal, export actions, and theme/locale controls.
+- Shared domain types, live providers, an in-memory live store, and a pure risk-scoring module.
+- Docker packaging and supplementary technical documentation in [`docs/`](docs/).
 
----
+> [!NOTE]
+> The dashboard is a monitoring and visualization tool. The risk score and derived event markers are decision-support signals based on available inputs; they are not forecasts, advisories, or geocoded incident confirmations.
 
-## Tech Stack
+## Key Capabilities
 
-| Technology | Version | Purpose |
-|------------|---------|---------|
-| **Next.js** | 16.2 | App Router and custom server |
-| **React** | 19.2 | UI |
-| **TypeScript** | 5.7 | Type safety |
-| **Tailwind CSS** | 4.3 | Styling |
-| **MapLibre GL / react-map-gl** | 6.3 / 8.1 | Interactive map |
-| **Recharts** | 3.10 | Market and risk charts |
-| **ws** | 8.21 | Upstream AISStream client |
-| **modern-screenshot** | 4.6 | Full-dashboard PNG export |
-| **Node.js** | 22.7+ | Server runtime; the Docker image uses `node:26-alpine` |
-| **WebSocket** | custom RFC 6455 server | Browser updates at `/ws/dashboard` |
+| Area | What it does | Implementation notes |
+|---|---|---|
+| **Live market KPIs** | Tracks Brent crude, world gold, 18K gold (Iran), Bitcoin, USDT/IRT, DXY, and Hormuz traffic count. | Server-side polling with partial broadcast/merge behavior (`server.mts`, `lib/live-providers.ts`). |
+| **Interactive maritime map** | Renders vessels, event markers, and selectable layers on a MapLibre map. | `components/map/*`, `react-map-gl/maplibre`, MapLibre worker scripts served by `server.mts`. |
+| **Viewport-aware AIS ingest** | Subscribes to AISStream only after the client sends a viewport bounding box. | Browser sends `ais.bbox`; server validates/rate-limits bbox updates and reconnects upstream as needed. |
+| **Market insight drawer** | Opens per-indicator detail with historical chart ranges (1H/1D/1W), risk impact, and a local price alert. | Client-side UI state; alert value is stored in `localStorage`. |
+| **News intelligence** | Fetches GDELT + RSS feeds (including Persian sources), classifies items, and surfaces critical items. | News refresh loop; critical items can be reviewed in a dedicated modal. |
+| **Risk engine** | Computes a bounded 0–100 composite score and level from five transparent factors. | Pure calculation in `lib/risk-engine.ts`; history retained in memory (max 200 points). |
+| **Knowledge gateway** | Provides a bilingual Markdown briefing about the Strait of Hormuz and Persian Gulf. | Content is loaded from `public/note/*.md` and rendered in a modal (`components/knowledge/KnowledgeSection.tsx`). |
+| **Bilingual UI** | Defaults to Farsi/RTL and supports English/LTR switching. | Locale bootstrap in `app/layout.tsx`; translations/provider in `lib/i18n.tsx`. |
+| **Theme support** | Supports dark/light mode with system preference fallback and persisted choice. | Early theme bootstrap in `app/layout.tsx`; toggle in `components/theme/ThemeToggle.tsx`. |
+| **Export** | Exports the map canvas or the full dashboard as a PNG with watermark/date. | `lib/export-utils.ts` uses `modern-screenshot` for full-dashboard capture. |
+| **Operational status** | Exposes service health and last-update state in UI and via `/api/health`. | Status covers market, AIS, news, risk, and WebSocket connectivity. |
 
-The browser-facing WebSocket server in `server.mts` handles RFC 6455 frames directly. The `ws` package is used only for the upstream connection to AISStream.
+## How It Works
 
----
+At runtime, the server keeps an in-memory dashboard snapshot and updates it from independent data loops.
 
-## Quick Start
+```text
+External providers / streams
+  ├─ Yahoo Finance / estjt.ir / Nobitex / CoinGecko  ──▶ market KPIs + price series
+  ├─ GDELT + RSS feeds                               ──▶ news items + derived map events
+  └─ AISStream (WebSocket, server-side)              ──▶ vessel features
+                          │
+                          ▼
+                   server.mts (Node.js)
+                          │
+                          ├─ normalize / validate / merge
+                          ├─ calculateRisk()  (lib/risk-engine.ts)
+                          └─ update global live store (lib/live-store.ts)
+                                      │
+                    ┌─────────────────┴─────────────────┐
+                    ▼                                   ▼
+          WebSocket /ws/dashboard                 REST /api/*
+          snapshot + typed updates                health/prices/vessels/news
+                    │                                   │
+                    └──────────────┬────────────────────┘
+                                   ▼
+                    DashboardLiveProvider (React client)
+                                   ▼
+                        Dashboard UI (map, KPIs,
+                        charts, news, risk, exports)
+```
+
+### Runtime flow
+
+1. `server.mts` starts the market and news refresh loops, prepares Next.js, and starts the HTTP server.
+2. The browser loads the dashboard and opens a WebSocket connection to `/ws/dashboard`.
+3. The server sends an initial `snapshot` message.
+4. When the map viewport is ready/changes meaningfully, the client sends `ais.bbox`; the server subscribes/reconnects to AISStream for that bbox.
+5. Market/news/AIS updates refresh the in-memory snapshot, recalculate risk, and broadcast typed update messages.
+6. REST endpoints return the same in-memory snapshot for health checks and simple integrations.
+
+## Architecture
+
+### Server-side responsibilities
+
+- **HTTP + Next.js hosting:** `server.mts` handles requests via Next's request handler and serves specific API/worker paths.
+- **WebSocket transport:** a custom RFC 6455 implementation handles dashboard client connections at `/ws/dashboard` (ping/pong, frame parsing, message validation).
+- **AIS upstream client:** the `ws` package is used as the upstream client to `wss://stream.aisstream.io/v0/stream`.
+- **Ingest loops:** market and news refreshes run on intervals (`MARKET_REFRESH_MS`, `NEWS_REFRESH_MS`) with retry/backoff behavior.
+- **State & broadcast:** `lib/live-store.ts` stores the current `DashboardSnapshot` on `globalThis` and broadcasts updates to connected clients.
+
+### Client-side responsibilities
+
+- **Live state:** `components/providers/DashboardLiveProvider.tsx` consumes WebSocket messages and exposes snapshot/connection state.
+- **Composition:** `app/page.tsx` assembles the dashboard sections (header, KPIs, map, risk, chart, media, news, knowledge).
+- **Data hooks:** `hooks/usePrices.ts`, `hooks/useVessels.ts`, and `hooks/useNews.ts` provide REST-backed hooks (React Query) where needed.
+- **Presentation:** components render the current snapshot; the UI does not connect directly to third-party data providers.
+
+### Design decisions visible in code
+
+- **No direct browser-to-AIS provider connection:** the AIS key remains server-side.
+- **Viewport-driven AIS subscription:** avoids subscribing before the map has a relevant bbox.
+- **No generated vessel injection:** when AIS is unavailable or has no coverage, the vessel layer remains empty.
+- **In-memory snapshot:** simple and fast for a single instance; not a shared multi-process store.
+
+## Technology Stack
+
+| Layer | Technology | Role |
+|---|---|---|
+| Runtime | Node.js 22.7+ (local), Node 26 Alpine (Docker image) | Runs the custom server with TypeScript stripping/transform flags as configured in scripts. |
+| Framework | Next.js 16 (App Router) | UI routing/rendering and API route handlers. |
+| UI | React 19, Tailwind CSS 4 | Component model and styling. |
+| Language | TypeScript | Shared types across server and client. |
+| Map | MapLibre GL, react-map-gl | Maritime map rendering and interaction. |
+| Charts | Recharts | Market and risk visualizations. |
+| Data fetching/state | @tanstack/react-query | REST query hooks/caching on the client. |
+| Utilities | date-fns, date-fns-jalali, lucide-react | Date formatting/localization and icon support used in the UI. |
+| Real-time | `ws` (upstream) + custom WebSocket server (downstream) | AIS ingest and browser live updates. |
+| Export | modern-screenshot | Dashboard PNG export. |
+| Optional cache | @upstash/redis | Optional Redis-backed cache helper (`lib/redis.ts`) with in-memory fallback. |
+
+## Project Structure
+
+```text
+.
+├── app/                        # Next.js App Router (layout, page, global styles, API routes)
+│   ├── api/health/route.ts     # Health endpoint
+│   ├── api/prices/route.ts     # KPI + price series endpoint
+│   ├── api/vessels/route.ts    # Vessel collection + events endpoint
+│   ├── api/news/route.ts       # News endpoint
+│   ├── layout.tsx              # Fonts, metadata, theme/locale bootstrap
+│   └── page.tsx                # Main dashboard composition
+├── components/                 # UI components (map, kpi, chart, news, risk, providers, etc.)
+├── hooks/                      # React Query hooks for prices/vessels/news
+├── lib/                        # Shared domain logic and utilities
+│   ├── live-providers.ts       # External market/news/AIS normalization and fetch logic
+│   ├── live-store.ts           # In-memory snapshot store + WebSocket broadcast
+│   ├── risk-engine.ts          # Pure risk score calculation
+│   ├── redis.ts                # Optional Upstash Redis / in-memory cache helper
+│   ├── types.ts                # Shared TypeScript types
+│   ├── i18n.tsx                # Locale provider and translations
+│   ├── export-utils.ts         # PNG export/watermark helpers
+│   └── __tests__/              # Node test-runner test suites (*.test.ts)
+├── docs/                       # Supplementary technical documentation
+├── note/                       # Source knowledge markdown/images
+├── public/                     # Static assets, served note files, MapLibre worker files
+├── server.mts                  # Custom HTTP/WebSocket server and ingest orchestration
+├── Dockerfile                  # Multi-stage production container build
+├── docker-compose.yml          # Local/container runtime configuration
+├── .env.example                # Environment variable template
+└── package.json                # Scripts and dependencies
+```
+
+## Getting Started
 
 ### Prerequisites
 
-- **Node.js** >= 22.7, for `--experimental-strip-types` and `--experimental-transform-types`
-- **npm** >= 9
-- An **AISStream** API key (optional; without it the vessel layer remains empty)
+- **Node.js** compatible with the local scripts (the `dev`/`start` scripts use `--experimental-strip-types` and `--env-file=.env.local`; Node 22.7+ is a safe baseline). The repository does not declare a `package.json` `engines` field.
+- **npm** (compatible with your Node installation).
+- **AISStream API key** (optional, but required for live vessel ingest).
+- **Docker / Docker Compose** (optional, for containerized runs).
 
-### Install and run
+### Local Setup
+
+1. **Install dependencies**
+
+   ```bash
+   npm install
+   ```
+
+2. **Create local environment file**
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   The `dev` and `start` scripts load `.env.local` via `--env-file=.env.local`. Create the file even if you only use defaults.
+
+3. **Configure the values you need**
+
+   At minimum, set `AISSTREAM_API_KEY` if you want live AIS vessel data:
+
+   ```env
+   AISSTREAM_API_KEY=your_aisstream_key_here
+   ```
+
+4. **Start the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+5. **Open the app**
+
+   - Dashboard: [http://localhost:3000](http://localhost:3000)
+   - WebSocket endpoint: `ws://localhost:3000/ws/dashboard`
+   - Health check: [http://localhost:3000/api/health](http://localhost:3000/api/health)
+
+### Production run (Node.js)
 
 ```bash
-git clone <repo-url>
-cd hd
-
-npm install
-
-cp .env.example .env.local
-# Set AISSTREAM_API_KEY to enable live vessel data
-
-npm run dev
-```
-
-Dashboard: `http://localhost:3000`
-
-WebSocket: `ws://localhost:3000/ws/dashboard`
-
-```bash
-# Production
 npm run build
 npm start
 ```
 
-The `dev` and `start` scripts use `--env-file=.env.local`; that file must exist.
+`npm start` runs the same custom server (`server.mts`) in production mode and also expects `.env.local`.
 
-### Docker
+### Run with Docker
+
+#### Docker Compose
 
 ```bash
 docker compose up --build
+```
 
-# Or:
+Notes:
+
+- The Compose file publishes `${HOST_PORT:-3000}:3000`.
+- It reads `.env.local` if present (`required: false`).
+- It sets `NODE_ENV=production`, `BIND_HOST=0.0.0.0`, `PORT=3000`, and `DATA_MODE=live` in the service environment.
+- A container health check queries `/api/health`.
+
+#### Docker CLI
+
+```bash
 docker build -t hormuz-dashboard .
 docker run --rm -p 3000:3000 --env-file .env.local hormuz-dashboard
 ```
 
-`docker-compose.yml` publishes `${HOST_PORT:-3000}` and optionally reads `.env.local`.
+The container image is built from `node:26-alpine`, runs as a non-root user, and starts with:
 
----
-
-## Data Flow
-
-```text
-server.mts
-  |-- Yahoo Finance / Nobitex / estjt.ir / CoinGecko -> KPIs and price series
-  |-- GDELT + RSS -> news, classification, and map events
-  |-- AISStream (WebSocket) -> vessel positions
-  |-- risk-engine.ts -> RiskSnapshot
-  `-- live-store.ts (globalThis) -> broadcast on /ws/dashboard
-                                  `-- REST: /api/health, /api/prices, /api/vessels, /api/news
+```bash
+node --experimental-strip-types server.mts
 ```
 
-1. The server refreshes market data at the `MARKET_REFRESH_MS` interval (default 30 seconds) and news at the `NEWS_REFRESH_MS` interval (default 60 seconds).
-2. AISStream connects only after the browser sends a viewport bbox. The client sends `ais.bbox` on map load and after meaningful pan/zoom changes.
-3. Market, news, and vessel updates recalculate the risk snapshot.
-4. Typed updates are broadcast over WebSocket. The REST endpoints return the same in-memory snapshot.
-5. `DashboardLiveProvider` updates React state without a page refresh.
+## Configuration
 
----
+Configuration is read from environment variables. See [`.env.example`](.env.example) for the baseline template.
 
-## Live Data Sources
+### Core server settings
 
-| Data | Source | Behavior |
-|------|--------|----------|
-| **Brent crude** | Yahoo Finance `BZ=F` | Refreshed every 30 seconds; transient failures retry after 5 and 15 seconds |
-| **World gold** | Yahoo Finance `GC=F` | Refreshed every 30 seconds |
-| **Dollar index** | Yahoo Finance `DX-Y.NYB` | Refreshed every 30 seconds |
-| **18K gold** | estjt.ir | Toman per gram; uses the site's JSON endpoint with an HTML fallback |
-| **USDT/IRT** | Nobitex `USDTIRT` | Last trade plus bid/ask |
-| **Bitcoin** | CoinGecko | Current price and 30-day history |
-| **Vessel traffic** | AISStream | Count of live vessels in the current viewport |
-| **News** | GDELT and RSS (IRNA, Mehr, ISNA, Google News) | Up to 40 items, up to 72 hours old, with automatic classification |
-| **Map events** | Derived from high/critical news in Security, Geopolitics, Shipping, and Hormuz categories | Marker positions are illustrative within the Strait area, not geocoded event locations |
+| Variable | Default | Description |
+|---|---:|---|
+| `BIND_HOST` | `0.0.0.0` | Address the HTTP/WebSocket server binds to. |
+| `PORT` | `3000` | HTTP/WebSocket server port. |
+| `MARKET_REFRESH_MS` | `30000` | Market refresh interval (milliseconds). |
+| `NEWS_REFRESH_MS` | `60000` | News refresh interval (milliseconds). |
+| `NEWS_MAX_AGE_MS` | `259200000` | Maximum news item age (3 days, milliseconds). |
+| `AISSTREAM_API_KEY` | empty | Server-side AISStream API key. If empty, AIS ingest is disabled. |
+| `NEWS_RSS_FEEDS` | built-in list | Comma-separated RSS feed URLs. When empty, the built-in default feed list is used. |
 
-If AISStream has no key or no receiver coverage for a viewport, the vessel layer stays empty. No generated vessels are displayed. News event markers also use illustrative positions.
+### Optional integrations
 
----
+| Variable | Default | Description |
+|---|---:|---|
+| `UPSTASH_REDIS_REST_URL` | empty | Optional Upstash Redis REST URL. If Redis is not configured, the cache helper falls back to in-memory storage. |
+| `UPSTASH_REDIS_REST_TOKEN` | empty | Optional Upstash Redis REST token. |
+| `TENDIX_API_TOKEN` | empty | Optional token for Tindex-based Iranian market provider code paths. |
+| `USD_IRR_API_URL` | empty | Optional custom USD/IRR provider URL used by provider fallback logic. |
+| `ALANCHAND_API_URL` | empty | Optional Alanchand API URL used by USD/IRR fallback logic. |
 
-## Risk Engine
-
-`lib/risk-engine.ts` is a pure calculation:
-
-| Factor | Cap | Formula |
-|--------|-----|---------|
-| News urgency | 25 | `critical * 9 + high * 3` |
-| Shipping density | 25 | `round(max(0, vessels - 20) / 5)` |
-| Brent movement | 20 | `round(abs(brent.changePct) * 3)` |
-| DXY signal | 10 | `round(abs(dxy.changePct) * 2)` |
-| Security/geopolitics news | 20 | `round(securityCount * 1.5)` |
-
-```text
-raw = (news + shipping + oil + dxy + geopolitics) * 0.95
-score = clamp(round(raw), 0, 100)
-```
-
-| Level | Range |
-|-------|-------|
-| LOW | <= 20 |
-| MODERATE | <= 40 |
-| ELEVATED | <= 60 |
-| HIGH | <= 80 |
-| CRITICAL | > 80 |
-
----
+> [!IMPORTANT]
+> Keep secrets (such as `AISSTREAM_API_KEY` and tokens) in `.env.local` or your deployment secret manager. Do not commit real credentials.
 
 ## API and WebSocket
 
-### REST
+The dashboard uses WebSocket for live updates and REST endpoints for health/integration/snapshot access.
 
-```text
-GET /api/health   -> { ok, health, services: { market, ais, news, risk, websocket }, updatedAt }
-GET /api/prices   -> { kpis: DataEnvelope, series: DataEnvelope }
-GET /api/vessels  -> { vessels: DataEnvelope, events: DataEnvelope }
-GET /api/news     -> DataEnvelope<NewsItem[]>
+### REST endpoints
+
+| Method | Path | Description | Response shape (summary) |
+|---|---|---|---|
+| `GET` | `/api/health` | Service health summary. Returns `200` when at least one core service is live, otherwise `503`. | `{ ok, health, services, updatedAt }` where `services` is the current `SystemStatus` (`market`, `ais`, `news`, `websocket`, `risk`, `updatedAt`). |
+| `GET` | `/api/prices` | Current KPI metrics and price series. | `{ kpis: DataEnvelope<KpiMetric[]>, series: DataEnvelope<PricePoint[]> }` |
+| `GET` | `/api/vessels` | Current vessel collection and derived map events. | `{ vessels: DataEnvelope<VesselCollection>, events: DataEnvelope<RegionEvent[]> }` |
+| `GET` | `/api/news` | Current news items. | `DataEnvelope<NewsItem[]>` |
+
+> [!NOTE]
+> The custom server (`server.mts`) serves these `/api/*` paths directly from the in-memory snapshot. Equivalent Next.js route handlers also exist under `app/api/` for the same data.
+
+`DataEnvelope<T>` fields:
+
+```ts
+{
+  data: T;
+  stale: boolean;
+  source: "live" | "cache" | "mock";
+  fetchedAt: string;
+  error?: string;
+}
 ```
 
-`DataEnvelope<T>` has the shape `{ data, stale, source: "live" | "cache" | "mock", fetchedAt }`.
+### WebSocket endpoint
 
-### WebSocket: `ws://<host>/ws/dashboard`
+- **URL:** `ws://<host>:<port>/ws/dashboard`
+- **Initial message:** server sends a full `snapshot`
+- **Subsequent messages:** typed incremental updates
 
-**Server to client**
+#### Server → client messages
 
 ```json
-{ "type": "snapshot",       "data": DashboardSnapshot }
+{ "type": "snapshot",       "data": { "...DashboardSnapshot..." } }
 { "type": "price.update",   "data": { "kpis": [], "priceSeries": [] } }
-{ "type": "vessels.update", "data": VesselCollection }
-{ "type": "event.new",      "data": RegionEvent[] }
-{ "type": "news.new",       "data": NewsItem[] }
+{ "type": "vessels.update", "data": { "type": "FeatureCollection", "features": [], "meta": {} } }
+{ "type": "event.new",      "data": [] }
+{ "type": "news.new",       "data": [] }
 { "type": "risk.update",    "data": { "risk": {}, "history": [] } }
-{ "type": "status.update",  "data": SystemStatus }
+{ "type": "status.update",  "data": { "market": "LIVE", "ais": "OFFLINE", "news": "LIVE", "websocket": "CONNECTED", "risk": "LIVE" } }
 ```
 
-**Client to server**
+#### Client → server message
 
 ```json
 { "type": "ais.bbox", "bbox": [[25.0, 54.5], [27.5, 57.5]] }
 ```
 
-Limits and behavior:
+`bbox` format is `[[south, west], [north, east]]`.
 
-- Maximum WebSocket message size: `1 MiB`
-- Maximum bbox area: `4000 deg2`
-- Minimum movement before an AIS resubscribe: `0.5 deg`
-- Per-client bbox cooldown: `2000 ms`
-- Heartbeat: ping every `30 s`
-- Browser reconnect: `1 s`, `2 s`, `4 s`, up to `30 s`
-- Stale vessel eviction: after `10 min`
-- Vessel broadcasts: at most once per second
+### Transport/ingest safeguards (implemented)
 
----
+- Maximum WebSocket client message size: **1 MiB**.
+- Bbox validation: finite numbers, lat/lon bounds, south < north, west < east.
+- Maximum bbox area: **4000 square degrees**.
+- Bbox change threshold: **0.5°** minimum movement before reconnect/resubscribe.
+- Per-client bbox cooldown: **2000 ms**.
+- Server heartbeat: WebSocket ping every **30 s**.
+- Stale vessel eviction: after **10 minutes** without updates.
+- Vessel broadcast throttle: at most once per **1 second**.
 
-## Environment Variables
+For detailed message and behavior reference, see [`docs/api.md`](docs/api.md).
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `BIND_HOST` | `0.0.0.0` | HTTP/WebSocket bind address |
-| `PORT` | `3000` | Server port |
-| `MARKET_REFRESH_MS` | `30000` | Market refresh interval |
-| `NEWS_REFRESH_MS` | `60000` | News refresh interval |
-| `NEWS_MAX_AGE_MS` | `259200000` | Maximum news age (3 days) |
-| `AISSTREAM_API_KEY` | -- | AISStream key; AIS is disabled without it |
-| `NEWS_RSS_FEEDS` | Default feed list | Comma-separated RSS feed URLs |
+## Risk Model
 
----
+The risk score is calculated in [`lib/risk-engine.ts`](lib/risk-engine.ts) as a transparent, bounded composite score.
 
-## Project Structure
+| Factor | Cap | Formula |
+|---|---:|---|
+| News urgency | 25 | `critical * 9 + high * 3` |
+| Shipping density | 25 | `round(max(0, vessels - 20) / 5)` |
+| Brent movement | 20 | `round(abs(brent.changePct) * 3)` |
+| DXY signal | 10 | `round(abs(dxy.changePct) * 2)` |
+| Security/geopolitics news count | 20 | `round(securityCount * 1.5)` |
 
 ```text
-hd/
-├── server.mts                         HTTP server, WebSocket server, and data ingest loops
-├── app/
-│   ├── layout.tsx                     Fonts, theme bootstrap, and locale bootstrap
-│   ├── page.tsx                       Main dashboard composition
-│   ├── globals.css                    Theme tokens and base UI styles
-│   └── api/
-│       ├── health/route.ts
-│       ├── news/route.ts
-│       ├── prices/route.ts
-│       └── vessels/route.ts
-├── components/
-│   ├── chart/VolatilityChart.tsx      Brent, gold, BTC, and DXY chart
-│   ├── export/ExportButtons.tsx       Map and dashboard PNG export
-│   ├── knowledge/KnowledgeSection.tsx Markdown knowledge gateway
-│   ├── kpi/                           KPI cards and grid
-│   ├── layout/                        Sidebar and status ticker
-│   ├── map/                           Map, controls, layers, and styles
-│   ├── market/MarketInsightDrawer.tsx
-│   ├── media/MediaGallery.tsx
-│   ├── news/                          News feed and critical-news modal
-│   ├── providers/                     Live, query, and section-reveal providers
-│   ├── risk/                          Risk card, risk signals, and scenario card
-│   ├── theme/ThemeToggle.tsx
-│   └── ui/                            Reusable UI primitives
-├── hooks/
-│   ├── usePrices.ts
-│   ├── useVessels.ts
-│   └── useNews.ts
-├── lib/
-│   ├── live-providers.ts              Market, news, and AIS data providers
-│   ├── live-store.ts                  In-memory snapshot and WebSocket broadcast
-│   ├── risk-engine.ts                 Composite risk calculation
-│   ├── types.ts                       Shared types
-│   ├── i18n.tsx                       Farsi/English translations and locale provider
-│   ├── export-utils.ts                PNG export helpers
-│   ├── utils.ts
-│   └── __tests__/                     Node test suites
-├── note/                              Knowledge Markdown and images
-├── public/                            Static assets, map workers, and public notes
-├── docs/                              Additional technical documentation
-├── Dockerfile
-├── docker-compose.yml
-├── .env.example
-└── package.json
+rawScore = (newsUrgency + shippingDensity + brentMove + dxySignal + geopolitics) * 0.95
+score    = clamp(round(rawScore), 0, 100)
 ```
 
----
+| Level | Score range |
+|---|---|
+| `LOW` | <= 20 |
+| `MODERATE` | <= 40 |
+| `ELEVATED` | <= 60 |
+| `HIGH` | <= 80 |
+| `CRITICAL` | > 80 |
 
-## Internationalization and Security
+The score is intended to summarize visible signal pressure from available inputs. It should be interpreted alongside the underlying KPIs, vessel state, and news feed.
 
-- The default locale is Farsi with `dir="rtl"`. The language button switches to English/LTR and stores the choice in `localStorage`.
-- Numeric and technical values use `dir="ltr"`.
-- Fonts are Vazirmatn for the UI and IBM Plex Mono for technical values.
-- The light/dark theme is applied through `data-theme` before first paint.
-- API keys are read only server-side.
-- External requests are time-bounded: 12 seconds for market providers and 10 seconds for RSS feeds.
-- AIS input and provider responses are normalized and validated before entering application state.
-- REST and WebSocket endpoints do not currently have authentication or public rate limiting. Add both before a public production deployment.
+## Data Sources and Live Behavior
 
----
+| Data | Source(s) | Notes |
+|---|---|---|
+| Brent crude | Yahoo Finance (`BZ=F`) | Polled on market refresh interval; retries/backoff on transient failures. |
+| World gold | Yahoo Finance (`GC=F`) | Polled on market refresh interval. |
+| Dollar index (DXY) | Yahoo Finance (`DX-Y.NYB`) | Polled on market refresh interval. |
+| 18K gold (Iran) | estjt.ir | Uses site JSON endpoint with HTML fallback (see `lib/live-providers.ts`). |
+| USDT/IRT | Nobitex | Uses orderbook endpoint with market-stats fallback. |
+| Bitcoin | CoinGecko | Current price / history used by market provider logic. |
+| Vessel traffic | AISStream | Live AIS positions are ingested server-side after viewport bbox subscription. |
+| News | GDELT + RSS feeds | Default feeds include IRNA, Mehr, ISNA, and Google News queries (configurable via `NEWS_RSS_FEEDS`). |
+| Map events | Derived from news | High/critical news in relevant categories are converted to map markers with illustrative coordinates in the Strait area. |
 
-## Testing
+### Important behavior notes
 
-The project includes tests built with Node's built-in test runner. Run the complete suite with:
+- **No mock vessel injection:** the live server path does not seed fake vessels into the snapshot.
+- **AIS coverage depends on provider/view:** if no AIS key is configured or no receiver coverage exists for the selected bbox, the vessel layer may be empty.
+- **External dependencies can degrade:** market/news providers are third-party services; status can become `DEGRADED`/`OFFLINE` when fetches fail.
+- **Event marker positions are illustrative:** they indicate relevant news pressure, not precise geocoded incident coordinates.
+
+## UI, Localization, and Accessibility Notes
+
+- **Default locale:** Farsi (`fa`) with RTL layout.
+- **Language switch:** users can switch to English (`en`, LTR); selection is persisted in `localStorage`.
+- **Theme:** dark/light mode is bootstrapped before first paint to reduce theme flash; user choice is persisted.
+- **Fonts:** Vazirmatn (UI) and IBM Plex Mono (technical/monospace values).
+- **Knowledge content:** the in-app knowledge modal loads Markdown from `/note/tange*.md` and `/note/khalig*.md` (served from `public/note/`).
+- **Visual assets:** `public/hormuz-header.jpeg` is used by the application header; no UI screenshots are embedded in this README to avoid stale or fabricated captures.
+
+## Development and Quality Checks
+
+### Available scripts
+
+```bash
+npm run dev      # Start custom dev server (loads .env.local)
+npm run build    # Build Next.js
+npm start        # Start custom production server (loads .env.local)
+npm run lint     # Run ESLint
+npm test         # Run Node test runner on lib/__tests__/*.test.ts
+```
+
+### Tests
+
+The repository includes Node built-in test-runner suites under `lib/__tests__/`.
 
 ```bash
 npm test
 ```
 
-Additional checks:
+The test script uses:
 
 ```bash
-npx tsc --noEmit
+node --experimental-strip-types --experimental-transform-types --test lib/__tests__/*.test.ts
+```
+
+### Recommended pre-change checks
+
+```bash
 npm run lint
+npx tsc --noEmit
+npm test
 npm run build
 ```
 
----
+> [!TIP]
+> If you run checks in a restricted environment, Next.js/ESLint/TypeScript may require local binaries installed via `npm install`.
+
+## Troubleshooting
+
+| Symptom | Likely cause | What to check |
+|---|---|---|
+| `npm run dev` / `npm start` fails immediately | Missing `.env.local` (scripts use `--env-file=.env.local`) | Run `cp .env.example .env.local` and retry. |
+| Vessel map is empty | No `AISSTREAM_API_KEY`, no AIS coverage for current bbox, or AIS upstream issue | Check server logs for `[AIS-PIPELINE]` messages; verify key; pan/zoom to trigger a new bbox subscription. |
+| WebSocket keeps reconnecting | Server not reachable, proxy misconfiguration, or server restart | Confirm app is running on the expected port and that `/ws/dashboard` is reachable. |
+| `/api/health` returns `503` | All monitored services are currently offline | Inspect `services` fields in the response and server logs for market/news/AIS errors. |
+| Market/news data looks stale | Upstream provider failure/rate limit/network issue | Check server logs (`[REFRESH]`, provider errors), and confirm outbound network access. |
+| Docker container starts but app is unavailable | Port mapping/env mismatch | Verify `HOST_PORT` mapping and container logs; confirm health check endpoint `/api/health`. |
+| Map worker errors in browser console | Worker script loading issue | Ensure `server.mts` is serving `/maplibre-gl-worker.mjs` and `/maplibre-gl-shared.mjs` (custom server path). |
 
 ## Known Limitations
 
-- Application state is stored on `globalThis`; it is not shared across multiple processes or instances.
-- Public REST and WebSocket endpoints currently have no authentication or rate limiting.
-- AISStream receiver coverage around the Strait of Hormuz may be limited, so the vessel layer can be empty.
-- News event markers use illustrative positions inside the Strait area, not geocoded event coordinates.
-- Market and news providers are external services and may be unavailable or rate-limited.
-
----
+- **Single-instance in-memory state:** the live snapshot is stored on `globalThis`; it is not shared across multiple processes or instances.
+- **No built-in public auth/rate limiting:** REST and WebSocket endpoints do not implement authentication or public rate limiting. Add protective controls before public deployment.
+- **AIS coverage is external:** AISStream receiver coverage can be sparse in the target region; empty vessel results can be a provider coverage limitation.
+- **Illustrative event geolocation:** news-derived markers are placed within Strait bounds for visualization, not at confirmed incident coordinates.
+- **Third-party data volatility:** market/news providers may change, rate-limit, or fail intermittently.
+- **Inert/legacy env in compose:** `docker-compose.yml` sets `DATA_MODE=live`, but application code does not currently read `DATA_MODE`; treat `.env.example` and code usage as the source of truth.
 
 ## Documentation
 
-| File | Contents |
-|------|----------|
-| [docs/architecture.md](docs/architecture.md) | System architecture |
-| [docs/features.md](docs/features.md) | Feature guide |
-| [docs/api.md](docs/api.md) | REST API and WebSocket reference |
-| [docs/risk-engine.md](docs/risk-engine.md) | Risk engine |
-| [docs/deployment.md](docs/deployment.md) | Deployment guide |
-| [docs/data-sources.md](docs/data-sources.md) | Data sources |
+Additional technical documentation is available in [`docs/`](docs/):
 
----
-
-## Commands
-
-```bash
-npm run dev          # Development server (--env-file=.env.local)
-npm run build        # Production build
-npm start            # Production server (--env-file=.env.local)
-npm run lint         # ESLint
-npm test             # Node test runner
-```
-
----
+- [`docs/README.md`](docs/README.md) — documentation index
+- [`docs/architecture.md`](docs/architecture.md) — architecture and runtime flow
+- [`docs/features.md`](docs/features.md) — feature behavior
+- [`docs/api.md`](docs/api.md) — REST/WebSocket reference
+- [`docs/risk-engine.md`](docs/risk-engine.md) — risk model details
+- [`docs/data-sources.md`](docs/data-sources.md) — provider details
+- [`docs/deployment.md`](docs/deployment.md) — deployment guide
 
 ## License
 
-Hormuz Dashboard is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
-
-See the [LICENSE](LICENSE) file for details.
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [`LICENSE`](LICENSE) for the full license text.
