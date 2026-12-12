@@ -595,41 +595,56 @@ async function fetchRssFeed(feed: string): Promise<NewsItem[]> {
   }
 }
 
-export async function fetchNews(): Promise<NewsItem[]> {
+function normalizeAndRankNews(items: NewsItem[]): NewsItem[] {
+  // Never let an old cached article masquerade as current intelligence.
+  const cutoff = Date.now() - Number(process.env.NEWS_MAX_AGE_MS ?? 72 * 60 * 60 * 1000);
+  const unique = new Map<string, NewsItem>();
+  for (const item of items) {
+    // Validate: must have URL, valid timestamp, non-empty title
+    const ts = Date.parse(item.publishedAt);
+    if (!Number.isFinite(ts) || ts < cutoff) continue;
+    if (!item.url || !/^https?:\/\//i.test(item.url)) continue;
+    if (!item.titleFa?.trim()) continue;
+    // Normalize title without mutating source objects unexpectedly.
+    const normalized: NewsItem = {
+      ...item,
+      titleFa: item.titleFa.trim().slice(0, 500),
+      titleEn: item.titleEn ? item.titleEn.trim().slice(0, 500) : item.titleEn,
+    };
+    unique.set(normalized.url, normalized);
+  }
+
+  return [...unique.values()]
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .slice(0, 40);
+}
+
+export async function fetchNews(onPartial?: (items: NewsItem[]) => void): Promise<NewsItem[]> {
   const feeds = (process.env.NEWS_RSS_FEEDS || DEFAULT_NEWS_FEEDS.join(","))
     .split(",")
     .map((x) => x.trim())
     .filter(Boolean);
 
   // Fetch GDELT and all RSS feeds concurrently. Each source is isolated.
-  const settled = await Promise.allSettled([
+  const tasks = [
     fetchGdeltNews(),
     ...feeds.map((feed) => fetchRssFeed(feed)),
-  ]);
+  ];
 
   const all: NewsItem[] = [];
-  for (const result of settled) {
-    if (result.status === "fulfilled") all.push(...result.value);
-  }
+  let partialCount = 0;
+  await Promise.allSettled(tasks.map(async (task) => {
+    const result = await task;
+    if (result.length > 0) {
+      all.push(...result);
+      partialCount += 1;
+      onPartial?.(normalizeAndRankNews(all));
+    }
+  }));
 
-  // Never let an old cached article masquerade as current intelligence.
-  const cutoff = Date.now() - Number(process.env.NEWS_MAX_AGE_MS ?? 72 * 60 * 60 * 1000);
-  const unique = new Map<string, NewsItem>();
-  for (const item of all) {
-    // Validate: must have URL, valid timestamp, non-empty title
-    const ts = Date.parse(item.publishedAt);
-    if (!Number.isFinite(ts) || ts < cutoff) continue;
-    if (!item.url || !/^https?:\/\//i.test(item.url)) continue;
-    if (!item.titleFa?.trim()) continue;
-    // Normalize title
-    item.titleFa = item.titleFa.trim().slice(0, 500);
-    if (item.titleEn) item.titleEn = item.titleEn.trim().slice(0, 500);
-    unique.set(item.url, item);
-  }
-
-  return [...unique.values()]
-    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
-    .slice(0, 40);
+  const final = normalizeAndRankNews(all);
+  if (partialCount === 0) onPartial?.(final);
+  return final;
 }
 
 

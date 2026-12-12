@@ -649,14 +649,35 @@ function generateEventsFromNews(news: NewsItem[]): RegionEvent[] {
 
 async function refreshNews(attempt = 0) {
   try {
-    const news = await fetchNews();
-    updateNews(news);
-    // Derive geo-events from high/critical news in security/shipping categories.
-    const events = generateEventsFromNews(news);
-    updateEvents(events);
-    const snap = getDashboardSnapshot();
-    updateRisk(calculateRisk({ kpis: snap.kpis, vessels: snap.vessels, news }));
-    updateStatus({ ...snap.status, news: "LIVE", updatedAt: new Date().toISOString() });
+    let broadcastCount = 0;
+    const news = await fetchNews((partial) => {
+      updateNews(partial);
+      const events = generateEventsFromNews(partial);
+      updateEvents(events);
+      const snap = getDashboardSnapshot();
+      updateRisk(calculateRisk({ kpis: snap.kpis, vessels: snap.vessels, news: partial }));
+      updateStatus({ ...snap.status, news: "LIVE", updatedAt: new Date().toISOString() });
+      broadcastCount += 1;
+    });
+
+    // Final consistency pass (deduped/ranked full set).
+    if (broadcastCount === 0) {
+      updateNews(news);
+      const events = generateEventsFromNews(news);
+      updateEvents(events);
+      const snap = getDashboardSnapshot();
+      updateRisk(calculateRisk({ kpis: snap.kpis, vessels: snap.vessels, news }));
+      updateStatus({ ...snap.status, news: "LIVE", updatedAt: new Date().toISOString() });
+    } else {
+      // Ensure final ranked set is published (all sources settled).
+      updateNews(news);
+      const events = generateEventsFromNews(news);
+      updateEvents(events);
+      const snap = getDashboardSnapshot();
+      updateRisk(calculateRisk({ kpis: snap.kpis, vessels: snap.vessels, news }));
+      const st = getDashboardSnapshot().status;
+      if (st.news !== "LIVE") updateStatus({ ...st, news: "LIVE", updatedAt: new Date().toISOString() });
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[REFRESH] news_error (attempt ${attempt + 1}):`, msg);
