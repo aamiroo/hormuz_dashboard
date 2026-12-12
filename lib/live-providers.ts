@@ -370,17 +370,36 @@ export async function fetchMarketData(
   run("nobitex-usdt", async () => { nobitex = await fetchNobitexUsdt(); });
   run("estjt-gold18k", async () => { estjtGold = await fetchEstjtGold18k(); });
 
-  // Bitcoin price is independent from history: publish price ASAP, sparkline later.
-  run("coingecko-btc-price", async () => {
+  // Bitcoin: prefer Yahoo (single request, same provider family as other USD assets); fallback to CoinGecko for compatibility.
+  let resolveBtcPrimary!: () => void;
+  const btcPrimaryDone = new Promise<void>((resolve) => { resolveBtcPrimary = resolve; });
+
+  run("btc-price", async () => {
+    try {
+      const btc = await yahooChart("BTC-USD");
+      btcUsd = btc.current;
+      btcChangePct = btc.changePct;
+      btcHistory = btc.points.map((p) => Math.round(p.value * 100) / 100);
+      btcPriceOk = true;
+      return;
+    } catch {
+      // Fallback: preserve existing CoinGecko behavior.
+    } finally {
+      resolveBtcPrimary();
+    }
+
     const btc = await fetchCoinGeckoBtcPrice();
     btcUsd = btc.price;
     btcChangePct = btc.changePct;
     btcPriceOk = true;
   });
-  run("coingecko-btc-history", async () => {
-    btcHistory = await fetchCoinGeckoBtcHistory();
-    // Only update when price is already visible; otherwise the price emit will include history.
-    if (btcPriceOk) emit("coingecko-btc-history");
+  run("btc-history", async () => {
+    await btcPrimaryDone;
+    // Yahoo path already provided history; only fetch CoinGecko history when fallback price path was used.
+    if (btcHistory.length > 0) return;
+    const history = await fetchCoinGeckoBtcHistory();
+    btcHistory = history;
+    if (btcPriceOk) emit("btc-history");
   }, { emit: false, countsAsFirstKpi: false });
 
   await Promise.allSettled(tasks);
