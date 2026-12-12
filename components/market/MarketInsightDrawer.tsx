@@ -28,8 +28,11 @@ function safeParseArray(key: string, fallback: string[] = []): string[] {
 interface Props { metric: KpiMetric | null; series: PricePoint[]; risk: RiskSnapshot; onClose: () => void; }
 
 export function MarketInsightDrawer({ metric, series, risk, onClose }: Props) {
-  // Guard: if no metric, render nothing
   if (!metric) return null;
+  return <MarketInsightDrawerInner metric={metric} series={series} risk={risk} onClose={onClose} />;
+}
+
+function MarketInsightDrawerInner({ metric, series, risk, onClose }: { metric: KpiMetric; series: PricePoint[]; risk: RiskSnapshot; onClose: () => void }) {
 
   const [range, setRange] = useState<"1H" | "1D" | "1W">("1D");
   const [watching, setWatching] = useState(false);
