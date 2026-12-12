@@ -4,8 +4,6 @@ import { useState } from "react";
 import { Camera, ImageDown } from "lucide-react";
 import { exportDashboardImage, exportMapImage } from "@/lib/export-utils";
 import type { HormuzMapHandle } from "@/components/map/HormuzMap";
-import { useLocale } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 
 interface ExportButtonsProps {
   mapRef?: React.RefObject<HormuzMapHandle | null>;
@@ -19,7 +17,6 @@ export function ExportButtons({
   targetRef,
 }: ExportButtonsProps) {
   const [busy, setBusy] = useState<"map" | "dashboard" | null>(null);
-  const { t } = useLocale();
   const ref = targetRef ?? dashboardRef;
 
   const handleExportMap = async () => {

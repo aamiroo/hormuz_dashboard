@@ -411,7 +411,6 @@ function connectAis() {
   const bbox = currentAisBbox;
   console.log(`[AIS-PIPELINE] connect: bbox=${JSON.stringify(bbox)} key=${apiKey.slice(0, 6)}…`);
   let firstVesselTimer: ReturnType<typeof setTimeout> | undefined;
-  let messageCount = 0;
   let receivedCount = 0;
   let normalizedCount = 0;
   const ws = new WsWebSocket("wss://stream.aisstream.io/v0/stream", { perMessageDeflate: true });
@@ -419,7 +418,6 @@ function connectAis() {
 
   ws.on("open", () => {
     aisReconnectDelay = 1000;
-    messageCount = 0;
     receivedCount = 0;
     normalizedCount = 0;
     console.log("[AIS-PIPELINE] ais_ws_open – subscribing", JSON.stringify(bbox));
@@ -439,7 +437,6 @@ function connectAis() {
     try {
       const raw = data.toString("utf-8");
       const message = JSON.parse(raw);
-      messageCount++;
       if (message?.MessageType === "SubscriptionConfirmation") {
         console.log("[AIS-PIPELINE] subscription_confirmed – compression:", message?.Message?.CompressionEnabled);
         return;
