@@ -151,7 +151,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           ))}
         </div>
 
-        <p className="sidebar-foot">{t("footer.data")}</p>
+        <div className="sidebar-foot" aria-label="System data source">
+          <span className="sidebar-foot-dot" aria-hidden />
+          <p className="min-w-0">{t("footer.data")}</p>
+        </div>
       </aside>
     </>
   );
