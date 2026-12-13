@@ -94,7 +94,10 @@ export const HormuzMap = forwardRef<
 
   const [selectedVessel, setSelectedVessel] = useState<VesselFeature | null>(null);
   const [filter, setFilter] = useState<"all" | "tanker" | "cargo" | "passenger" | "fishing" | "military">("all");
-  const [darkTheme, setDarkTheme] = useState(false);
+  const [darkTheme, setDarkTheme] = useState(() => {
+    if (typeof document === "undefined") return false;
+    return document.documentElement.dataset.theme === "dark";
+  });
   const [mapLoaded, setMapLoaded] = useState(false);
   // Overlay layers start off; the vessel base layer is always drawn.
   const [activeLayers, setActiveLayers] = useState<Record<string, boolean>>(
@@ -204,6 +207,13 @@ export const HormuzMap = forwardRef<
     if (!map) return;
     setMapLoaded(true);
 
+    // Apply correct basemap for current theme immediately on load.
+    const isDark = document.documentElement.dataset.theme === "dark";
+    if (map.getLayer("base-light") && map.getLayer("base-dark")) {
+      map.setLayoutProperty("base-light", "visibility", isDark ? "none" : "visible");
+      map.setLayoutProperty("base-dark", "visibility", isDark ? "visible" : "none");
+    }
+
     // Debug: log map state after load
     console.debug("[HormuzMap] map loaded", {
       sources: Object.keys(map.getStyle().sources),
@@ -281,13 +291,18 @@ export const HormuzMap = forwardRef<
     return () => window.clearTimeout(timer);
   }, [connected, mapLoaded, sendBbox]);
 
+  const applyBaseVisibility = useCallback((map: any, dark: boolean) => {
+    if (!map.getLayer("base-light") || !map.getLayer("base-dark")) return;
+    map.setLayoutProperty("base-light", "visibility", dark ? "none" : "visible");
+    map.setLayoutProperty("base-dark", "visibility", dark ? "visible" : "none");
+  }, []);
+
   // Dark/light toggle via layout visibility (no setStyle → no source/layer wipe)
   useEffect(() => {
     const map = mapRef.current?.getMap();
     if (!map || !mapLoaded) return;
-    map.setLayoutProperty("base-light", "visibility", darkTheme ? "none" : "visible");
-    map.setLayoutProperty("base-dark", "visibility", darkTheme ? "visible" : "none");
-  }, [darkTheme, mapLoaded]);
+    applyBaseVisibility(map, darkTheme);
+  }, [darkTheme, mapLoaded, applyBaseVisibility]);
 
   const onMoveEnd = useCallback(() => {
     const now = Date.now();
