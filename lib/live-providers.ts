@@ -294,6 +294,7 @@ export async function fetchMarketData(
   let dxy: Awaited<ReturnType<typeof yahooChart>> | null = null;
   let nobitex: NobitexUsdtResult | null = null;
   let estjtGold: number | null = null;
+  let estjtGoldSource = "estjt.ir";
   let btcUsd = 0;
   let btcChangePct = 0;
   let btcHistory: number[] = [];
@@ -306,7 +307,7 @@ export async function fetchMarketData(
     const kpis: KpiMetric[] = [];
     if (brent) kpis.push(metric("brent", "نفت برنت", brent.current, "$/bbl", brent.changePct, brent.points.map((p) => p.value), "Yahoo Finance"));
     if (gold) kpis.push(metric("gold", "طلای جهانی", gold.current, "$/oz", gold.changePct, gold.points.map((p) => p.value), "Yahoo Finance"));
-    if (estjtGold !== null) kpis.push(metric("gold_18k", "طلای ۱۸ عیار", estjtGold, "تومان/گرم", 0, [], "estjt.ir"));
+    if (estjtGold !== null) kpis.push(metric("gold_18k", "طلای ۱۸ عیار", estjtGold, "تومان/گرم", 0, [], estjtGoldSource));
     if (btcPriceOk) kpis.push(metric("btc", "بیت‌کوین", btcUsd, "$", btcChangePct, btcHistory, "CoinGecko"));
     if (nobitex) kpis.push(metric("usdt_irt", "تتر/تومان", nobitex.lastTradeToman, "تومان", 0, [nobitex.bestBidToman, nobitex.lastTradeToman, nobitex.bestAskToman], "Nobitex", nobitex.bestAskToman, nobitex.bestBidToman));
     if (dxy) kpis.push(metric("dxy", "شاخص دلار (DXY)", dxy.current, "index", dxy.changePct, dxy.points.map((p) => p.value), "Yahoo Finance"));
@@ -368,7 +369,20 @@ export async function fetchMarketData(
   run("yahoo-gold", async () => { gold = await yahooChart("GC=F"); });
   run("yahoo-dxy", async () => { dxy = await yahooChart("DX-Y.NYB"); });
   run("nobitex-usdt", async () => { nobitex = await fetchNobitexUsdt(); });
-  run("estjt-gold18k", async () => { estjtGold = await fetchEstjtGold18k(); });
+  run("estjt-gold18k", async () => {
+    try {
+      estjtGold = await fetchEstjtGold18k();
+      estjtGoldSource = "estjt.ir";
+    } catch (e) {
+      const tindex = await fetchTindexGold18k();
+      if (tindex?.price && Number.isFinite(tindex.price) && tindex.price > 0) {
+        estjtGold = tindex.price;
+        estjtGoldSource = "Tindex";
+        return;
+      }
+      throw e;
+    }
+  });
 
   // Bitcoin: prefer Yahoo (single request, same provider family as other USD assets); fallback to CoinGecko for compatibility.
   let resolveBtcPrimary!: () => void;
