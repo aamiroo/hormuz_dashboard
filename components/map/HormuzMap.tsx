@@ -64,9 +64,9 @@ const SEVERITY_COLOR: Record<
   RegionEvent["severity"],
   string
 > = {
-  info: "text-accent bg-accent-soft ring-accent/30",
-  warning: "text-oil bg-oil/10 ring-oil/30",
-  critical: "text-down bg-down/10 ring-down/30",
+  info: "text-[#ff9aa2] bg-[rgba(255,77,90,0.12)] ring-[rgba(255,77,90,0.28)]",
+  warning: "text-warning bg-[rgba(215,160,74,0.14)] ring-[rgba(215,160,74,0.28)]",
+  critical: "text-negative bg-[rgba(255,77,90,0.16)] ring-[rgba(255,77,90,0.34)]",
 };
 
 export interface HormuzMapHandle {
@@ -260,13 +260,13 @@ export const HormuzMap = forwardRef<
           "icon-color": [
             "match",
             ["get", "vesselType"],
-            "oil_tanker", "#F97316",
-            "lng_carrier", "#06B7DE",
-            "container", "#6366F1",
-            "cargo", "#CA8A04",
-            "passenger", "#A855F7",
-            "fishing", "#10B981",
-            "military", "#EF4444",
+            "oil_tanker", "#ff8a5a",
+            "lng_carrier", "#7fd3ff",
+            "container", "#b59bff",
+            "cargo", "#d7a04a",
+            "passenger", "#7fb7ff",
+            "fishing", "#63c28f",
+            "military", "#ff4d5a",
             "#667085",
           ],
           "icon-opacity": 0.9,

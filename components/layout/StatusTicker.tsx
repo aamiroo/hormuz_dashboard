@@ -5,24 +5,13 @@ import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function Dot({ stale, ok }: { stale: boolean; ok: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
-        !ok ? "bg-down animate-pulse" : stale ? "bg-oil" : "bg-up",
-      )}
-    />
-  );
+  return <span className={cn("inline-block h-1.5 w-1.5 shrink-0 rounded-full", !ok ? "bg-negative" : stale ? "bg-warning" : "bg-positive")} />;
 }
 
 function fmtTime(iso?: string, locale: "fa" | "en" = "fa") {
   if (!iso) return "—";
-  // Use Intl.DateTimeFormat with explicit locale to avoid SSR mismatch
   try {
-    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
+    return new Intl.DateTimeFormat(locale === "fa" ? "fa-IR" : "en-US", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   } catch {
     return "—";
   }
@@ -53,70 +42,52 @@ export function StatusTicker() {
 
   return (
     <div className="status-ticker" data-export-ignore="true" dir={dir}>
-      <div className="flex flex-wrap items-center gap-2 px-3 sm:flex-nowrap sm:gap-4 sm:px-5">
-        {/* Services row */}
-        <div className="service-row flex items-center gap-3 shrink-0 sm:gap-5">
+      <div className="flex flex-wrap items-center gap-2 px-4 sm:flex-nowrap sm:gap-4 sm:px-6">
+        <div className="service-row flex items-center gap-4 shrink-0">
           {services.map((s) => (
-            <div
-              key={s.key}
-              className="flex items-center justify-center gap-1.5 whitespace-nowrap text-[10.5px]"
-            >
+            <div key={s.key} className="flex items-center justify-center gap-2 whitespace-nowrap text-[11px]">
               <Dot stale={s.stale} ok={s.ok} />
-              <span className="font-semibold text-muted">
-                {s.key === "WS" ? "WS" : t(s.key)}
-              </span>
-              <span className="service-time font-mono text-[10px] text-muted-light" dir="ltr">
-                {fmtTime(s.ts, locale)}
-              </span>
+              <span className="text-muted">{s.key === "WS" ? "WS" : t(s.key)}</span>
+              <span className="service-time font-mono text-[10px] text-muted-light" dir="ltr">{fmtTime(s.ts, locale)}</span>
             </div>
           ))}
         </div>
 
-        <span className="mx-1 h-4 w-px shrink-0 bg-border sm:mx-2 hidden sm:inline-block" />
+        <span className="mx-1 hidden h-4 w-px shrink-0 bg-border sm:inline-block" />
 
-        {/* Live kpi scrolling strip */}
         <div className="ticker-marquee-wrapper">
           <div className="ticker-marquee">
             {[...kpiItems, ...kpiItems].map((k, i) => (
-              <span key={i} className="inline-flex items-center gap-1 whitespace-nowrap px-3">
-                <span className="text-muted text-[10.5px]">{k.label}</span>
-                <span className="font-mono text-[11px] font-semibold text-ink tabular-nums" dir="ltr">
-                  {k.value}
-                </span>
-                <span className="text-muted-light text-[9.5px]">{k.unit}</span>
-                <span
-                  className={cn(
-                    "font-mono text-[10px] font-bold",
-                    k.dir === "up" ? "text-up" : k.dir === "down" ? "text-down" : "text-muted",
-                  )}
-                  dir="ltr"
-                >
-                  {k.dir === "up" ? "▲" : k.dir === "down" ? "▼" : "—"}
+              <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap px-3">
+                <span className="text-[11px] text-muted">{k.label}</span>
+                <span className="font-mono text-[11px] font-medium tabular-nums text-ink" dir="ltr">{k.value}</span>
+                <span className="text-[10px] text-muted-light">{k.unit}</span>
+                <span className={cn("font-mono text-[10px]", k.dir === "up" ? "text-positive" : k.dir === "down" ? "text-negative" : "text-muted")} dir="ltr">
+                  {k.dir === "up" ? "+" : k.dir === "down" ? "-" : "·"}
                 </span>
               </span>
             ))}
           </div>
         </div>
 
-        <span className="mx-1 h-4 w-px shrink-0 bg-border sm:mx-2 hidden sm:inline-block" />
+        <span className="mx-1 hidden h-4 w-px shrink-0 bg-border sm:inline-block" />
 
-        {/* Risk badge */}
-        <div className="risk-badge flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-[10.5px]">
-          <span className="font-semibold text-muted">{t("status.risk")}</span>
+        <div className="risk-badge flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-[11px]">
+          <span className="text-muted">{t("status.risk")}</span>
           <span
             className={cn(
-              "rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums ring-1 ring-inset",
+              "rounded-[4px] border px-2 py-1 font-mono text-[10px] font-medium tabular-nums",
               riskScore <= 40
-                ? "bg-positive-soft text-up ring-positive/25"
+                ? "border-positive/30 bg-positive-soft text-positive"
                 : riskScore <= 70
-                  ? "bg-warning-soft text-oil ring-oil/25"
-                  : "bg-negative-soft text-down ring-negative/25",
+                  ? "border-warning/30 bg-warning-soft text-warning"
+                  : "border-negative/30 bg-negative-soft text-negative",
             )}
             dir="ltr"
           >
             {riskScore}
           </span>
-          <span className="text-[9.5px] text-muted-light">{riskLevel}</span>
+          <span className="text-[10px] text-muted-light">{riskLevel}</span>
         </div>
       </div>
     </div>

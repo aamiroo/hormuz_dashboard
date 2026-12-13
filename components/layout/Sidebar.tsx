@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  Compass,
-  Gauge,
-  LineChart,
-  Map as MapIcon,
-  Newspaper,
-  ShieldAlert,
-  X,
-} from "lucide-react";
+import { Compass, Gauge, LineChart, Map as MapIcon, Newspaper, ShieldAlert, X } from "lucide-react";
 import { useDashboardLive } from "@/components/providers/DashboardLiveProvider";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -41,7 +33,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const { t, locale, dir } = useLocale();
   const [active, setActive] = useState<string>("sec-overview");
 
-  /* ── Highlight the section currently crossing the viewport centre ── */
   useEffect(() => {
     const sections = NAV_ITEMS.map((n) => document.getElementById(n.id)).filter(
       (el): el is HTMLElement => !!el,
@@ -78,14 +69,13 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   const fleet = useMemo(() => {
     const features = snapshot.vessels.features;
-    const count = (types: string[]) =>
-      features.filter((v) => types.includes(v.properties.vesselType)).length;
+    const count = (types: string[]) => features.filter((v) => types.includes(v.properties.vesselType)).length;
     const rows = [
-      { label: t("map.tanker"), n: count(["oil_tanker", "lng_carrier"]), color: "#f97316" },
-      { label: t("map.cargo"), n: count(["cargo", "container"]), color: "#d3a95c" },
-      { label: t("map.passenger"), n: count(["passenger"]), color: "#a855f7" },
-      { label: t("map.fishing"), n: count(["fishing"]), color: "#4bb98a" },
-      { label: t("map.military"), n: count(["military"]), color: "#e2685a" },
+      { label: t("map.tanker"), n: count(["oil_tanker", "lng_carrier"]), tone: "var(--warning)" },
+      { label: t("map.cargo"), n: count(["cargo", "container"]), tone: "var(--accent)" },
+      { label: t("map.passenger"), n: count(["passenger"]), tone: "var(--ink-secondary)" },
+      { label: t("map.fishing"), n: count(["fishing"]), tone: "var(--positive)" },
+      { label: t("map.military"), n: count(["military"]), tone: "var(--negative)" },
     ];
     const max = Math.max(1, ...rows.map((r) => r.n));
     return { rows, max, total: features.length };
@@ -95,12 +85,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     <>
       <div className={cn("nav-overlay", open && "is-open")} onClick={onClose} aria-hidden />
 
-      <aside
-        dir={dir}
-        className={cn("app-sidebar", open && "is-open")}
-        aria-label={t("sidebar.nav")}
-      >
-        {/* Rail head (visible when used as mobile drawer) */}
+      <aside dir={dir} className={cn("app-sidebar", open && "is-open")} aria-label={t("sidebar.nav")}>
         <div className="flex items-center justify-between xl:hidden">
           <span className="eyebrow">{t("sidebar.nav")}</span>
           <button className="icon-button" onClick={onClose} aria-label={t("sidebar.close")}>
@@ -108,7 +93,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Navigation */}
         <div className="sidebar-group">
           <span className="nav-label">{t("sidebar.nav")}</span>
           {NAV_ITEMS.map(({ id, key, Icon }) => (
@@ -120,28 +104,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             >
               <Icon className="h-4 w-4" />
               <span className="truncate">{t(key)}</span>
-              {id === "sec-map" && fleet.total > 0 && (
-                <span className="nav-count" dir="ltr">{fleet.total}</span>
-              )}
-              {id === "sec-news" && snapshot.news.length > 0 && (
-                <span className="nav-count" dir="ltr">{snapshot.news.length}</span>
-              )}
+              {id === "sec-map" && fleet.total > 0 && <span className="nav-count" dir="ltr">{fleet.total}</span>}
+              {id === "sec-news" && snapshot.news.length > 0 && <span className="nav-count" dir="ltr">{snapshot.news.length}</span>}
             </button>
           ))}
         </div>
 
-        {/* System status */}
         <div className="sidebar-card">
           <div className="sidebar-card-title">
             <span>{t("sidebar.system")}</span>
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 font-mono",
-                connected ? "text-up" : "text-warning",
-              )}
-              dir="ltr"
-            >
-              <span className={cn("svc-dot", connected ? "svc-dot--live" : "svc-dot--warn")} />
+            <span className={cn("inline-flex items-center gap-2 font-mono", connected ? "text-positive" : "text-warning")} dir="ltr">
+              <span className={cn("svc-dot", connected ? "svc-dot--live radar-ping" : "svc-dot--warn")} />
               {connected ? "LIVE" : "SYNC"}
             </span>
           </div>
@@ -162,7 +135,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           })}
         </div>
 
-        {/* Fleet composition */}
         <div className="sidebar-card">
           <div className="sidebar-card-title">
             <span>{t("sidebar.fleet")}</span>
@@ -172,7 +144,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <div key={row.label} className="fleet-row">
               <span className="fleet-name truncate">{row.label}</span>
               <span className="fleet-bar" dir="ltr">
-                <i style={{ width: `${(row.n / fleet.max) * 100}%`, background: `linear-gradient(90deg, ${row.color}55, ${row.color})` }} />
+                <i style={{ width: `${(row.n / fleet.max) * 100}%`, background: row.tone }} />
               </span>
               <span className="fleet-val">{row.n}</span>
             </div>

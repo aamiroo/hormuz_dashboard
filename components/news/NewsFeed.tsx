@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ExternalLink, Filter, Quote, Radio } from "lucide-react";
+import { ExternalLink, Filter, Radio } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { faIR, enUS } from "date-fns/locale";
 import { useNews } from "@/hooks/useNews";
@@ -29,62 +29,72 @@ export function NewsFeed({ maxItems = 15 }: { maxItems?: number }) {
     if (langFilter === "fa") result = result.filter((x) => x.lang === "fa");
     else if (langFilter === "en") result = result.filter((x) => x.lang === "en");
     if (catFilter !== "all") {
-      result = catFilter === "critical"
-        ? result.filter((x) => x.importance === "critical")
-        : result.filter((x) => x.category === catFilter);
+      result = catFilter === "critical" ? result.filter((x) => x.importance === "critical") : result.filter((x) => x.category === catFilter);
     }
     return result;
   }, [data, langFilter, catFilter]);
 
-  if (isLoading) return <div className="panel p-4" dir={dir}><div className="mb-3 text-[11px] text-muted">{t("news.loading")}</div><div className="space-y-3">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-xl bg-bg" />)}</div></div>;
-  if (isError) return <div className="panel p-4" dir={dir}><div className="rounded-xl border border-down/30 bg-down/5 p-4 text-sm text-down">{t("news.error")}</div></div>;
+  if (isLoading) return <div className="panel p-4" dir={dir}><div className="mb-3 text-[11px] text-muted">{t("news.loading")}</div><div className="space-y-2">{Array.from({length:5}).map((_,i)=><div key={i} className="h-16 animate-pulse rounded-[8px] bg-surface-2" />)}</div></div>;
+  if (isError) return <div className="panel p-4" dir={dir}><div className="rounded-[8px] border border-negative/30 bg-negative-soft p-4 text-sm text-negative">{t("news.error")}</div></div>;
 
   const faCount = (data?.data ?? []).filter((x) => x.lang === "fa").length;
   const enCount = (data?.data ?? []).filter((x) => x.lang === "en").length;
 
-  return <div className="panel p-4" dir={dir}>
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <div className="flex items-center gap-2"><Radio className="h-4 w-4 text-accent" /><h3 className="text-sm font-bold text-ink">{t("news.title")}</h3></div>
-        <p className="mt-1 text-[10px] text-muted">
-          {t("news.subtitle")} — <span dir="ltr">FA({faCount}) / EN({enCount})</span>
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-surface-2 p-0.5">
-          {LANG_KEYS.map((x) => <button key={x} onClick={() => setLangFilter(x)} className={cn("range-button text-[10px]", langFilter === x && "active")}>{t(LANG_LABELS[x])}</button>)}
+  return (
+    <div className="panel p-4 sm:p-5" dir={dir}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Radio className="h-4 w-4 text-muted-light" />
+            <h3 className="text-[15px] font-medium text-ink">{t("news.title")}</h3>
+          </div>
+          <p className="mt-2 text-[11px] text-muted">
+            {t("news.subtitle")} <span className="font-mono text-muted-light" dir="ltr">FA {faCount} / EN {enCount}</span>
+          </p>
         </div>
-        <div className="flex items-center gap-0.5 rounded-lg border border-border bg-surface-2 p-0.5">
-          {CAT_KEYS.map((x) => <button key={x} onClick={() => setCatFilter(x)} className={cn("range-button text-[10px]", catFilter === x && "active")}>{t(CAT_LABELS[x])}</button>)}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="segmented">
+            {LANG_KEYS.map((x) => <button key={x} onClick={() => setLangFilter(x)} className={cn("range-button", langFilter === x && "active")}>{t(LANG_LABELS[x])}</button>)}
+          </div>
+          <div className="segmented">
+            {CAT_KEYS.map((x) => <button key={x} onClick={() => setCatFilter(x)} className={cn("range-button", catFilter === x && "active")}>{t(CAT_LABELS[x])}</button>)}
+          </div>
         </div>
       </div>
+
+      <div className="space-y-2">
+        {items.slice(0, maxItems).map((item) => <NewsItemRow key={item.id} item={item} dir={dir} locale={locale} />)}
+      </div>
+
+      {!items.length && (
+        <div className="py-10 text-center text-xs text-muted">
+          <Filter className="mx-auto mb-2 h-4 w-4 text-muted-light" />
+          {t("news.empty")}
+        </div>
+      )}
+      {data?.stale && <p className="mt-3 text-[11px] text-warning">{t("news.stale")}</p>}
     </div>
-    <div className="space-y-2">{items.slice(0,maxItems).map((item)=><NewsItemRow key={item.id} item={item} dir={dir} locale={locale} />)}</div>
-    {!items.length && <div className="py-10 text-center text-xs text-muted"><Filter className="mx-auto mb-2 h-5 w-5" />{t("news.empty")}</div>}
-    {data?.stale && <p className="mt-3 text-[10px] text-oil">{t("news.stale")}</p>}
-  </div>;
+  );
 }
 
-/** Alignment always follows the platform direction; Latin-only fragments keep dir="ltr" so bidi neutrals don't reorder them. */
 function NewsItemRow({ item, dir, locale }: { item: NewsItem; dir: Dir; locale: Locale }) {
-  const dot = item.importance === "critical" ? "bg-down" : item.importance === "high" ? "bg-oil" : "bg-accent";
+  const dot = item.importance === "critical" ? "bg-negative" : item.importance === "high" ? "bg-warning" : "bg-accent";
   return (
-    <a href={item.url} target="_blank" rel="noreferrer" dir={dir} className="group block rounded-xl border border-border/50 p-3 transition-all duration-200 hover:border-accent/30 hover:bg-[var(--accent-soft)] hover:shadow-sm">
+    <a href={item.url} target="_blank" rel="noreferrer" dir={dir} className="group block rounded-[8px] border border-border-subtle bg-surface-2/40 p-3 transition-colors duration-150 hover:border-border hover:bg-surface-2">
       <div className="flex items-start gap-3">
-        <div className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", dot)} />
+        <div className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", dot)} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-xs font-semibold leading-5 text-ink group-hover:text-accent">{item.lang === "en" ? (item.titleEn ?? item.titleFa) : item.titleFa}</p>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-accent" />
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[13px] font-medium leading-5 text-ink">{item.lang === "en" ? (item.titleEn ?? item.titleFa) : item.titleFa}</p>
+            <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-light transition-colors duration-150 group-hover:text-ink-secondary" />
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-[9px] text-muted">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted">
             <span>{item.sourceFa}</span>
-            <span className="text-border">•</span>
+            <span className="text-border">/</span>
             <span dir="ltr">{item.category ?? "News"}</span>
-            <span className="text-border">•</span>
-            {item.lang && <span dir="ltr" className={cn("rounded px-1.5 py-0.5 text-[8px] font-semibold", item.lang === "fa" ? "bg-accent/10 text-accent" : "bg-positive/10 text-positive")}>{item.lang === "fa" ? "FA" : "EN"}</span>}
+            {item.lang && <><span className="text-border">/</span><span dir="ltr" className="font-mono text-muted-light">{item.lang === "fa" ? "FA" : "EN"}</span></>}
+            <span className="text-border">/</span>
             <span className="font-mono">{formatDistanceToNow(new Date(item.publishedAt), { addSuffix: true, locale: locale === "fa" ? faIR : enUS })}</span>
-            {item.isOfficialQuote && <Quote className="h-3 w-3 text-accent" />}
           </div>
         </div>
       </div>

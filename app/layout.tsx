@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Vazirmatn, IBM_Plex_Mono } from "next/font/google";
+import { Vazirmatn, IBM_Plex_Mono, Chakra_Petch } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { DashboardLiveProvider } from "@/components/providers/DashboardLiveProvider";
 import "./globals.css";
@@ -14,6 +14,13 @@ const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-plex-mono",
+  display: "swap",
+});
+
+const chakra = Chakra_Petch({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-en",
   display: "swap",
 });
 
@@ -47,7 +54,7 @@ export default function RootLayout({
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} ${plexMono.variable}`}
+      className={`${vazirmatn.variable} ${plexMono.variable} ${chakra.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootstrap }} />

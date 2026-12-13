@@ -70,7 +70,7 @@ function DashboardPage() {
     <main ref={dashboardRef} className="app-shell" dir={dir}>
       {/* ═══ Command bar ═══ */}
       <header className="dashboard-header safe-left">
-        <img src="/hormuz-header.jpeg" alt="Strait of Hormuz — تنگه هرمز" className="header-bg" />
+        <img src="/pic-hormuz-header.png" alt="Strait of Hormuz — تنگه هرمز" className="header-bg header-bg--gulf" />
         <div className="header-overlay" />
         <div className="header-content">
           <div className="header-brand">
@@ -90,7 +90,7 @@ function DashboardPage() {
                   HORMUZ <span>COMMAND</span>
                 </h1>
                 <span className={cn("live-pill", !connected && "live-pill--disconnected")}>
-                  <span className="live-dot" /> {connected ? "LIVE" : "RECONNECTING"}
+                  <span className={cn("live-dot", connected && "radar-ping")} /> {connected ? "LIVE" : "RECONNECTING"}
                 </span>
               </div>
               <p className="brand-sub">{t("header.subtitle")}</p>
@@ -194,6 +194,24 @@ function DashboardPage() {
               </div>
               <div className="map-frame h-[340px] sm:h-[440px] lg:h-[540px] xl:h-[580px]">
                 <HormuzMap events={snapshot.events} ref={mapRef} />
+                <div className="pointer-events-none absolute inset-x-0 top-0 z-[6] flex items-start justify-between p-3 sm:p-4">
+                  <div className="font-mono text-[9px] leading-4 tracking-[0.08em] text-[rgba(255,120,126,0.62)]">
+                    <div dir="ltr">SECTOR: HORMUZ / PG</div>
+                    <div dir="ltr">MODE: AIS SURVEILLANCE</div>
+                  </div>
+                  <div className="text-end font-mono text-[9px] leading-4 tracking-[0.08em] text-[rgba(255,120,126,0.42)]">
+                    <div dir="ltr">26.5N 56.3E</div>
+                    <div dir="ltr">GRID ACTIVE // TRACKING</div>
+                  </div>
+                </div>
+                <div className="pointer-events-none absolute inset-0 z-[6]" aria-hidden>
+                  <div className="scan-line absolute inset-x-0 top-0 h-full"><div className="scan-line-bar" /></div>
+                  <div className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 opacity-35">
+                    <div className="absolute inset-0 border border-[color:color-mix(in_srgb,var(--accent)_35%,transparent)] rounded-full" />
+                    <div className="absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-[color:color-mix(in_srgb,var(--accent)_20%,transparent)]" />
+                    <div className="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-[color:color-mix(in_srgb,var(--accent)_20%,transparent)]" />
+                  </div>
+                </div>
               </div>
             </section>
           </SectionReveal>
@@ -305,7 +323,7 @@ function CriticalNewsModal({ items, onClose, locale, dir, t }: {
               className="group block rounded-xl border border-border bg-surface-2/60 p-3.5 transition hover:border-negative/35 hover:bg-negative/[.05]"
             >
               <div className="flex items-start gap-3">
-                <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-negative animate-pulse" />
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-negative" />
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold leading-6 text-ink group-hover:text-negative">
                     {item.lang === "en" ? (item.titleEn ?? item.titleFa) : item.titleFa}
