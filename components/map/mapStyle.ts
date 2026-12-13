@@ -1,5 +1,5 @@
 /**
- * Combined raster basemap with both light (OSM) and dark (CARTO) tiles,
+ * Combined raster basemap with light OSM tiles and a dark-filtered OSM layer,
  * plus vessel GeoJSON source. Dark/light toggle via layout visibility.
  * Overlay sources/layers are declared as <Source> and <Layer> children of
  * <Map> in HormuzMap — react-map-gl manages their lifecycle and survives
@@ -17,9 +17,9 @@ export const MAP_STYLE = {
     },
     "raster-dark": {
       type: "raster" as const,
-      tiles: ["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
-      attribution: "© OpenStreetMap contributors © CARTO",
+      attribution: "© OpenStreetMap contributors",
       maxzoom: 19,
     },
     vessels: {
@@ -29,7 +29,21 @@ export const MAP_STYLE = {
   },
   layers: [
     { id: "base-light", type: "raster" as const, source: "raster-light", minzoom: 0, maxzoom: 19 },
-    { id: "base-dark", type: "raster" as const, source: "raster-dark", minzoom: 0, maxzoom: 19, layout: { visibility: "none" as const } },
+    {
+      id: "base-dark",
+      type: "raster" as const,
+      source: "raster-dark",
+      minzoom: 0,
+      maxzoom: 19,
+      layout: { visibility: "none" as const },
+      paint: {
+        "raster-saturation": -0.85,
+        "raster-brightness-min": 0.02,
+        "raster-brightness-max": 0.38,
+        "raster-contrast": 0.25,
+        "raster-hue-rotate": 185,
+      },
+    },
   ] as any[],
 };
 
